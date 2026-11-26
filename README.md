@@ -93,7 +93,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | ソース | 取得元 | 取るもの |
 | --- | --- | --- |
 | `coreprotect` | `plugins/CoreProtect/database.db` | 過去の活動日（遡及専用。定期取り込みはしない） |
-| `essentials` | `plugins/Essentials/userdata/<UUID>.yml` | 所持金、ホーム数、最終ログイン・ログアウト |
+| `essentials` | `plugins/SpaCoin/userdata/<UUID>.yml`（無ければ `plugins/Essentials/userdata/<UUID>.yml`） | 所持金・最後の名前（SpaCoin）、ホーム数・最終ログイン・ログアウト（Essentials の控えがある間だけ） |
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
 | `mcauth` | `plugins/MCAuth/mcauth.db`（DBが無い旧版のみ `data.yml`） | Discord 連携の有無とID |
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |
@@ -276,5 +276,6 @@ AutomationWatch が運営用Discordへ通知した「自動化装置の疑い」
 ## Jobsの支払い監査（試験実装）
 
 Jobs本体を変更せず、予定報酬・合算支払い・Essentials残高照合をSQLiteと週次出力へ保存します。
+Essentials を外して SpaCoin に切り替えた本番では、対応外として動きません（残高照合は Essentials 2.22.0 だけに対応）。
 完全な入金監査や職業別の実収入集計ではありません。対応バージョン、非同期支払い時の欠測、
 検証方法は [Jobs監査の説明](docs/jobs-audit.md) を参照してください。
