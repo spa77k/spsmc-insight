@@ -63,7 +63,6 @@ tracking:
   crafting: true
   advancements: true
   deaths: true
-  world-changes: true
   interactions: true
   # マテリアル別の内訳を上位いくつまで残すか。0で内訳を残さない。
   material-breakdown-top: 40
