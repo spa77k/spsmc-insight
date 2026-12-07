@@ -32,7 +32,6 @@ public class SourceRegistry {
     private final Map<String, SourceStatus> statuses =
             Collections.synchronizedMap(new LinkedHashMap<String, SourceStatus>());
     private CoreProtectSource coreProtect;
-    private EssentialsSource essentials;
 
     public SourceRegistry(Database database, InsightConfig config, MilestoneRecorder milestones, Logger logger) {
         this.database = database;
@@ -43,9 +42,9 @@ public class SourceRegistry {
 
     public void discover(File pluginsFolder) {
         coreProtect = new CoreProtectSource(pluginsFolder);
-        essentials = new EssentialsSource(pluginsFolder);
         register(() -> coreProtect);
-        register(() -> essentials);
+        register(() -> new SpaCoinSource(pluginsFolder));
+        register(() -> new EcoLifeHomesSource(pluginsFolder));
         register(() -> new McLevelSource(pluginsFolder));
         register(() -> new MCAuthSource(pluginsFolder));
         register(() -> new ContractBoardSource(pluginsFolder));
@@ -97,10 +96,6 @@ public class SourceRegistry {
 
     public CoreProtectSource coreProtect() {
         return coreProtect;
-    }
-
-    public EssentialsSource essentials() {
-        return essentials;
     }
 
     /**

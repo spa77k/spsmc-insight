@@ -32,8 +32,6 @@ backfill:
   use-coreprotect: true
   # サーバーの stats/*.json と advancements/*.json を読む。
   use-vanilla-stats: true
-  # EssentialsX の userdata を読む。
-  use-essentials: true
 
 # 外部プラグイン連携。false にしたソースは unavailable として扱う。
 sources:
@@ -45,7 +43,8 @@ sources:
   quickshop: true
   griefprevention: true
   bolt: true
-  essentials: true
+  spacoin: true
+  ecolife: true
   vault: true
   discordsrv: true
   mcauth: true

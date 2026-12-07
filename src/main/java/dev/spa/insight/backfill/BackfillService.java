@@ -88,9 +88,6 @@ public class BackfillService {
         collectUuids(candidates, vanilla.statsFolder(), ".json");
         collectUuids(candidates, vanilla.advancementsFolder(), ".json");
         collectUuids(candidates, vanilla.playerDataFolder(), ".dat");
-        if (sources.essentials() != null) {
-            collectUuids(candidates, sources.essentials().userdataFolder(), ".yml");
-        }
         logger.info("遡及の候補: usercache=" + names.size()
                 + " stats=" + count(vanilla.statsFolder(), ".json")
                 + " advancements=" + count(vanilla.advancementsFolder(), ".json")
@@ -128,14 +125,6 @@ public class BackfillService {
                 }
                 last = Math.max(last, profile.latestAdvancementAt());
                 last = Math.max(last, vanilla.lastPlayedApproximation(uuid));
-            }
-
-            if (config.backfillEssentials() && sources.essentials() != null) {
-                long[] essentials = readEssentialsTimestamps(sources.essentials().userdataFolder(), uuid);
-                if (essentials[0] > 0) {
-                    first = min(first, essentials[0]);
-                }
-                last = Math.max(last, essentials[1]);
             }
 
             if (first <= 0) {
@@ -314,16 +303,5 @@ public class BackfillService {
                 // UUID以外のファイルは無視する。
             }
         }
-    }
-
-    private static long[] readEssentialsTimestamps(File userdata, UUID uuid) {
-        File file = new File(userdata, uuid + ".yml");
-        if (!file.isFile()) {
-            return new long[]{0L, 0L};
-        }
-        YamlConfiguration data = YamlConfiguration.loadConfiguration(file);
-        long login = data.getLong("timestamps.login", 0L);
-        long logout = data.getLong("timestamps.logout", 0L);
-        return new long[]{login, Math.max(login, logout)};
     }
 }

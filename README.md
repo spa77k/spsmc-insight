@@ -93,7 +93,8 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | ソース | 取得元 | 取るもの |
 | --- | --- | --- |
 | `coreprotect` | `plugins/CoreProtect/database.db` | 過去の活動日（遡及専用。定期取り込みはしない） |
-| `essentials` | `plugins/SpaCoin/userdata/<UUID>.yml`（無ければ `plugins/Essentials/userdata/<UUID>.yml`） | 所持金・最後の名前（SpaCoin）、ホーム数・最終ログイン・ログアウト（Essentials の控えがある間だけ） |
+| `spacoin` | `plugins/SpaCoin/userdata/<UUID>.yml` | 所持金・最後の名前 |
+| `ecolife` | `plugins/EcoLifeAssist/homes.yml` | ホーム数 |
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
 | `mcauth` | `plugins/MCAuth/mcauth.db`（DBが無い旧版のみ `data.yml`） | Discord 連携の有無とID |
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |
@@ -148,7 +149,6 @@ DB内容への書き込み・journal mode変更・チェックポイントは行
 | `<world>/stats/<UUID>.json` | 通算プレイ時間、死亡数、採掘数、クラフト数、進捗数 |
 | `<world>/advancements/<UUID>.json` | 進捗の達成日時。**初参加日時の推定**と初回到達に使う |
 | `<world>/playerdata/<UUID>.dat` | ファイル更新時刻を最終ログインの近似として使う |
-| `plugins/Essentials/userdata/` | 最終ログイン・ログアウト時刻 |
 | CoreProtect の `co_session` | 実際のログイン・ログアウト履歴（最大180日）。無い場合は `co_block` の操作日で代用 |
 
 復元した日別活動には `source: "backfill"` が付きます。`live` で記録済みの日は上書きしません。
@@ -234,7 +234,6 @@ backfill:
   enabled: true
   use-coreprotect: true
   use-vanilla-stats: true
-  use-essentials: true
 sources: {}                     # ソースIDごとに false で無効化
 tracking:
   material-breakdown-top: 40    # 1セッションあたりに残す内訳の件数

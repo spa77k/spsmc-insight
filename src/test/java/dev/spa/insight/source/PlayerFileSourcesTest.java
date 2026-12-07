@@ -13,39 +13,36 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class EssentialsSourceTest {
+class PlayerFileSourcesTest {
     private static final UUID A = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID B = UUID.fromString("22222222-2222-2222-2222-222222222222");
     @TempDir Path folder;
 
-    @Test void readsMoneyFromSpaCoinAndHomesFromEssentialsBackup() throws Exception {
-        Path essentials = Files.createDirectories(folder.resolve("Essentials/userdata"));
+    @Test void readsMoneyFromSpaCoin() throws Exception {
         Path spacoin = Files.createDirectories(folder.resolve("SpaCoin/userdata"));
-        Files.writeString(essentials.resolve(A + ".yml"),
-                "money: '9999.99'\nlast-account-name: old\nhomes:\n  home:\n    world: build\ntimestamps:\n  logout: 5\n");
         Files.writeString(spacoin.resolve(A + ".yml"), "money: '12.5'\nlast-account-name: 'new'\n");
-        Files.writeString(spacoin.resolve(B + ".yml"), "money: '3'\n");
-
-        EssentialsSource source = new EssentialsSource(folder.toFile());
-        assertTrue(source.probe().toString().contains("spacoin=2"));
+        SpaCoinSource source = new SpaCoinSource(folder.toFile());
+        assertTrue(source.probe().toString().contains("1件"));
         Map<String, Object> values = collect(source, List.of(A, B));
         assertEquals("12.5", values.get(A + ":money"));
         assertEquals("new", values.get(A + ":last_account_name"));
-        assertEquals(1, values.get(A + ":homes"));
-        assertEquals(5L, values.get(A + ":last_logout"));
-        assertEquals("3", values.get(B + ":money"));
-        assertFalse(values.containsKey(B + ":homes"));
+        assertFalse(values.containsKey(B + ":money"));
     }
 
-    @Test void fallsBackToEssentialsBeforeSwitch() throws Exception {
-        Path essentials = Files.createDirectories(folder.resolve("Essentials/userdata"));
-        Files.writeString(essentials.resolve(A + ".yml"), "money: '7.25'\n");
-        Map<String, Object> values = collect(new EssentialsSource(folder.toFile()), List.of(A));
-        assertEquals("7.25", values.get(A + ":money"));
-        assertEquals(0, values.get(A + ":homes"));
+    @Test void spaCoinUnavailableWithoutFolder() {
+        assertFalse(new SpaCoinSource(folder.toFile()).probe().usable());
     }
 
-    private static Map<String, Object> collect(EssentialsSource source, Collection<UUID> targets) {
+    @Test void countsHomesFromEcoLifeAssist() throws Exception {
+        Path dir = Files.createDirectories(folder.resolve("EcoLifeAssist"));
+        Files.writeString(dir.resolve("homes.yml"), "players:\n  " + A + ":\n    name: a\n    homes:\n"
+                + "      home:\n        world-name: build\n      mine:\n        world-name: resource\n");
+        Map<String, Object> values = collect(new EcoLifeHomesSource(folder.toFile()), List.of(A, B));
+        assertEquals(2, values.get(A + ":homes"));
+        assertEquals(0, values.get(B + ":homes"));
+    }
+
+    private static Map<String, Object> collect(SourceAdapter source, Collection<UUID> targets) throws Exception {
         Map<String, Object> values = new HashMap<>();
         source.collect(new SourceAdapter.Sink() {
             @Override public Collection<UUID> targets() { return targets; }

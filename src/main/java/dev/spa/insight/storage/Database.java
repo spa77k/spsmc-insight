@@ -184,6 +184,9 @@ public class Database {
                 )
                 """);
             JobsAuditStore.migrate(statement);
+            // EssentialsX を外したので、その userdata から取っていた古い値と状態を消す（spacoin・ecolife に置き換えた）。
+            statement.execute("DELETE FROM external_snapshots WHERE source = 'essentials'");
+            statement.execute("DELETE FROM source_status WHERE source = 'essentials'");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_uuid ON sessions (uuid)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_join ON sessions (join_at)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_day ON sessions (day)");

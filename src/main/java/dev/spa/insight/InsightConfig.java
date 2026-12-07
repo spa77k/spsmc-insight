@@ -62,10 +62,6 @@ public class InsightConfig {
         return config.getBoolean("backfill.use-vanilla-stats");
     }
 
-    public boolean backfillEssentials() {
-        return config.getBoolean("backfill.use-essentials");
-    }
-
     public boolean sourceEnabled(String id) {
         return enabledUnlessWritten("sources." + id);
     }
