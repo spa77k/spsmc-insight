@@ -1,6 +1,9 @@
 package dev.spa.insight;
 
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.List;
 
 /**
  * config.yml の読み取りを1箇所にまとめる。値はプラグインの起動時に固定する。
@@ -12,6 +15,23 @@ public class InsightConfig {
 
     public InsightConfig(FileConfiguration config) {
         this.config = config;
+    }
+
+    /** 使わなくなった項目（EssentialsX を外したときのもの）。 */
+    public static final List<String> RETIRED_KEYS = List.of("backfill.use-essentials", "sources.essentials");
+
+    /**
+     * 既存の config.yml に残った、使わなくなった項目を消す。消したときは true を返す（呼び出し側で保存する）。
+     */
+    public static boolean removeRetiredKeys(ConfigurationSection config) {
+        boolean removed = false;
+        for (String key : RETIRED_KEYS) {
+            if (config.contains(key, true)) {
+                config.set(key, null);
+                removed = true;
+            }
+        }
+        return removed;
     }
 
     public long flushIntervalTicks() {

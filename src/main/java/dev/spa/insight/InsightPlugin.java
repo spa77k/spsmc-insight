@@ -52,6 +52,10 @@ public class InsightPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        if (InsightConfig.removeRetiredKeys(getConfig())) {
+            saveConfig();
+            getLogger().info("config.yml から使わなくなった項目を消しました: " + InsightConfig.RETIRED_KEYS);
+        }
         insightConfig = new InsightConfig(getConfig());
 
         database = new Database(this);
