@@ -23,7 +23,6 @@ public final class JobsAudit implements Listener {
     private final Map<Event, Map<String, Object>> drafts = new WeakHashMap<>();
     private final Set<Event> seen = Collections.newSetFromMap(new WeakHashMap<>());
     private final List<Pending> pending = new ArrayList<>();
-    private Plugin essentials;
     private Class<?> jobsClass;
     private boolean closed;
 
@@ -32,7 +31,6 @@ public final class JobsAudit implements Listener {
         final Map<String, Object> row;
         final LiveSession session;
         final boolean cancelledAtMonitor;
-        boolean overlap;
         Pending(Event event, Map<String, Object> row, LiveSession session) {
             this.event = event; this.row = row; this.session = session;
             this.cancelledAtMonitor = event instanceof Cancellable c && c.isCancelled();
@@ -52,16 +50,9 @@ public final class JobsAudit implements Listener {
             bind(jobs, "com.gamingmesh.jobs.api.JobsPrePaymentEvent", EventPriority.LOWEST, this::pre);
             bind(jobs, "com.gamingmesh.jobs.api.JobsPrePaymentEvent", EventPriority.MONITOR, this::payment);
             bind(jobs, "com.gamingmesh.jobs.api.JobsPaymentEvent", EventPriority.MONITOR, this::payment);
-            essentials = plugin.getServer().getPluginManager().getPlugin("Essentials");
-            boolean supported = jobs.getDescription().getVersion().equals("5.2.6.6") && essentials != null
-                    && essentials.isEnabled() && essentials.getDescription().getVersion().equals("2.22.0");
-            if (supported) {
-                bind(essentials, "net.ess3.api.events.UserBalanceUpdateEvent", EventPriority.MONITOR, this::balance);
-            }
             plugin.getServer().getScheduler().runTaskTimer(plugin, this::finish, 1, 1);
             boolean async = Boolean.TRUE.equals(Reflect.call(Reflect.callStatic(jobsClass, "getGCManager"), "isEconomyAsync"));
-            status(supported && !async ? "available" : "partial", "Jobs " + jobs.getDescription().getVersion()
-                    + "; balance evidence=" + supported + "; economy-async=" + async
+            status("available", "Jobs " + jobs.getDescription().getVersion() + "; economy-async=" + async
                     + "; action-to-payment attribution and limit reason unavailable");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             HandlerList.unregisterAll(this);
@@ -128,28 +119,6 @@ public final class JobsAudit implements Listener {
         pending.add(item);
     }
 
-    private synchronized void balance(Event event) {
-        if (closed || !seen.add(event)) return;
-        OfflinePlayer player = (OfflinePlayer) required(event, "getPlayer");
-        String uuid = player.getUniqueId().toString();
-        boolean overlap = false;
-        for (Pending p : pending) {
-            if ("balance".equals(p.row.get("phase")) && uuid.equals(p.row.get("uuid"))) {
-                p.overlap = true;
-                overlap = true;
-            }
-        }
-        if (!BalanceEvidence.jobsPaymentOrigin(Thread.currentThread().getStackTrace())) return;
-        Map<String, Object> row = base(event, "balance");
-        row.put("balance_before", decimal(required(event, "getOldBalance")));
-        row.put("balance_after", decimal(required(event, "getNewBalance")));
-        row.put("detail", "Jobs BufferedPaymentTask -> VaultEconomy -> Essentials; later balance check, not transaction receipt");
-        Pending item = new Pending(event, row, session(row));
-        item.overlap = overlap;
-        save(item);
-        pending.add(item);
-    }
-
     private Map<String, Object> base(Event event, String phase) {
         OfflinePlayer player = (OfflinePlayer) required(event, "getPlayer");
         Map<String, Object> row = new LinkedHashMap<>();
@@ -185,24 +154,11 @@ public final class JobsAudit implements Listener {
         if (closed) return;
         for (Pending p : pending) {
             try {
-                if ("balance".equals(p.row.get("phase"))) {
-                    if (!p.event.isAsynchronous())
-                        p.row.put("balance_after", decimal(required(p.event, "getNewBalance")));
-                    Object user = Reflect.call(essentials, "getUser", UUID.fromString((String) p.row.get("uuid")));
-                    BigDecimal observed = asDecimal(Reflect.call(user, "getMoney"));
-                    BigDecimal expected = asDecimal(p.row.get("balance_after"));
-                    String status = BalanceEvidence.status(p.event.isAsynchronous(), p.overlap, expected, observed);
-                    p.row.put("status", status);
-                    p.row.put("observed_balance", decimal(observed));
-                    if (status.equals("balance_verified"))
-                        p.row.put("verified_delta", expected.subtract(asDecimal(p.row.get("balance_before"))).toPlainString());
-                } else {
-                    // Async dispatch may still be running: preserve MONITOR snapshot and label it explicitly.
-                    if (!p.event.isAsynchronous()) amounts(p.event, p.row);
-                    boolean cancelled = p.event.isAsynchronous() ? p.cancelledAtMonitor
-                            : p.event instanceof Cancellable c && c.isCancelled();
-                    p.row.put("status", cancelled ? "cancelled" : p.event.isAsynchronous() ? "observed_monitor" : "observed");
-                }
+                // Async dispatch may still be running: preserve MONITOR snapshot and label it explicitly.
+                if (!p.event.isAsynchronous()) amounts(p.event, p.row);
+                boolean cancelled = p.event.isAsynchronous() ? p.cancelledAtMonitor
+                        : p.event instanceof Cancellable c && c.isCancelled();
+                p.row.put("status", cancelled ? "cancelled" : p.event.isAsynchronous() ? "observed_monitor" : "observed");
             } catch (RuntimeException e) {
                 p.row.put("status", "unverified");
                 p.row.put("detail", p.row.get("detail") + "; " + e);

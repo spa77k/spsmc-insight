@@ -83,7 +83,7 @@ public final class TimeUtil {
     }
 
     /**
-     * EssentialsX や進捗ファイルに現れる "yyyy-MM-dd HH:mm:ss Z" 形式を読む。
+     * 進捗ファイルなどに現れる "yyyy-MM-dd HH:mm:ss Z" 形式を読む。
      * 解釈できない場合は 0 を返し、呼び出し側で欠測として扱う。
      */
     public static long parseLooseTimestamp(String raw) {
