@@ -102,13 +102,13 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `luckperms` | ServicesManager | 主グループ |
 | `jobs` | Jobs Reborn API | 就いている職業とレベル |
 | `griefprevention` | GriefPrevention API | 保護ブロック数、クレーム数 |
-| `quickshop` | QuickShop-Hikari API | 所有ショップ数 |
+| `quickshop` | SpaShop API | 所有ショップ数 |
 | `bolt` | Bolt API | コンテナ保護数 |
 | `discordsrv` | DiscordSRV API | 連携済み Discord ID |
 | `worldguard` | WorldGuard API | 所有リージョン数 |
 | `multiverse` | Bukkit / Multiverse-Core | 現在ワールドと環境 |
 
-QuickShop-Hikari は、上の定期取り込みとは別に、ショップの作成と取引をイベントで記録します（`sources.quickshop` が true のとき）。
+SpaShop は、上の定期取り込みとは別に、ショップの作成と取引をイベントで記録します（`sources.quickshop` が true のとき）。
 
 - ショップの作成が確定したとき、作った人に `shops_created` を数え、`first_shop_created` を記録します
 - ショップで売り買いが成立したとき、ショップを使った人（店主ではない側）に `shop_trades` と `shop_items_traded`（個数）を数え、`first_shop_trade` を記録します。内訳 `shop_trade` には店の種類（`SELLING` / `BUYING`）ごとの回数が入ります

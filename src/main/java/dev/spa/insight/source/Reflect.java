@@ -110,8 +110,7 @@ public final class Reflect {
     }
 
     /**
-     * getMethods() は全メソッドの引数・戻り値の型を解決する。導入されていないプラグインの型
-     * （QuickShop の getQuickShopPAPI() が返す PlaceholderAPI の型など）が1つでもあると
+     * getMethods() は全メソッドの引数・戻り値の型を解決する。導入されていないプラグインの型が1つでもあると
      * NoClassDefFoundError になるので、そのクラスは飛ばす。
      */
     private static Method[] methodsOf(Class<?> type) {

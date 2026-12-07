@@ -155,9 +155,11 @@ public final class PluginApiSources {
     }
 
     /**
-     * QuickShop-Hikari の出店数と、初めて店を出した時点。
+     * SpaShop の出店数と、初めて店を出した時点。
      */
-    public static class QuickShop implements SourceAdapter {
+    public static class SpaShop implements SourceAdapter {
+
+        private volatile Map<UUID, Integer> ownedSnapshot;
 
         @Override
         public String id() {
@@ -166,41 +168,41 @@ public final class PluginApiSources {
 
         @Override
         public SourceStatus probe() {
-            Plugin found = plugin("QuickShop-Hikari");
+            Plugin found = plugin("SpaShop");
             if (found == null) {
-                found = plugin("QuickShop");
+                return SourceStatus.unavailable(id(), "SpaShop が有効になっていません");
             }
-            if (found == null) {
-                return SourceStatus.unavailable(id(), "QuickShop が読み込まれていません");
-            }
-            if (shopManager() == null) {
-                return SourceStatus.unavailable(id(), "ShopManager を取得できません");
+            if (service() == null) {
+                return SourceStatus.unavailable(id(), "SpaShop のサービスを取得できません");
             }
             return SourceStatus.available(id(), "version=" + version(found));
         }
 
-        private Object shopManager() {
-            Class<?> api = Reflect.type("com.ghostchu.quickshop.api.QuickShopAPI");
-            Object instance = Reflect.callStatic(api, "getInstance");
-            return instance == null ? null : Reflect.call(instance, "getShopManager");
+        private Object service() {
+            Class<?> api = Reflect.type("dev.spa.spashop.api.SpaShopApi");
+            return api == null ? null : Bukkit.getServicesManager().load(api);
         }
 
-        @Override
-        public void collect(Sink sink) {
-            Object shopManager = shopManager();
-            if (shopManager == null) {
-                return;
-            }
-            Object shops = Reflect.call(shopManager, "getAllShops");
-            if (!(shops instanceof Collection<?> list)) {
+        void capture() {
+            // SpaShop の店舗一覧はメインスレッドから読む。書き込み側へは件数だけを渡す。
+            ownedSnapshot = null;
+            if (!(Reflect.call(service(), "shops") instanceof Collection<?> list)) {
                 return;
             }
             Map<UUID, Integer> owned = new HashMap<>();
             for (Object shop : list) {
-                UUID owner = ownerOf(shop);
-                if (owner != null) {
+                if (Reflect.call(shop, "owner") instanceof UUID owner) {
                     owned.merge(owner, 1, Integer::sum);
                 }
+            }
+            ownedSnapshot = Map.copyOf(owned);
+        }
+
+        @Override
+        public void collect(Sink sink) {
+            Map<UUID, Integer> owned = ownedSnapshot;
+            if (owned == null) {
+                return;
             }
             for (UUID uuid : sink.targets()) {
                 int count = owned.getOrDefault(uuid, 0);
@@ -209,22 +211,6 @@ public final class PluginApiSources {
                     sink.milestone(uuid, Milestones.FIRST_SHOP_CREATE, sink.now(), "shops=" + count);
                 }
             }
-        }
-
-        /**
-         * Hikari は所有者を QUser で返す版と UUID で返す版がある。どちらでも拾えるようにする。
-         */
-        private UUID ownerOf(Object shop) {
-            Object owner = Reflect.call(shop, "getOwner");
-            if (owner instanceof UUID uuid) {
-                return uuid;
-            }
-            Object unique = Reflect.call(owner, "getUniqueId");
-            if (unique instanceof UUID uuid) {
-                return uuid;
-            }
-            Object legacy = Reflect.call(shop, "getOwnerUUID");
-            return legacy instanceof UUID uuid ? uuid : null;
         }
     }
 

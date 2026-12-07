@@ -1,7 +1,7 @@
 name: SPSMCInsight
 version: ${project.version}
 main: dev.spa.insight.InsightPlugin
-api-version: '1.20'
+api-version: "1.20"
 author: spa
 description: プレイヤーの定着と離脱を分析するためのデータ収集プラグイン
 softdepend:
@@ -10,7 +10,7 @@ softdepend:
   - LuckPerms
   - McLevel
   - ContractBoard
-  - QuickShop-Hikari
+  - SpaShop
   - GriefPrevention
   - Bolt
   - Vault

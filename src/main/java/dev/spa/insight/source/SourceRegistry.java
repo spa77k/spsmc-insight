@@ -32,6 +32,7 @@ public class SourceRegistry {
     private final Map<String, SourceStatus> statuses =
             Collections.synchronizedMap(new LinkedHashMap<String, SourceStatus>());
     private CoreProtectSource coreProtect;
+    private final PluginApiSources.SpaShop spaShop = new PluginApiSources.SpaShop();
 
     public SourceRegistry(Database database, InsightConfig config, MilestoneRecorder milestones, Logger logger) {
         this.database = database;
@@ -52,7 +53,7 @@ public class SourceRegistry {
         register(ServiceSources.LuckPerms::new);
         register(PluginApiSources.Jobs::new);
         register(PluginApiSources.GriefPrevention::new);
-        register(PluginApiSources.QuickShop::new);
+        register(() -> spaShop);
         register(PluginApiSources.Bolt::new);
         register(PluginApiSources.DiscordSrv::new);
         register(PluginApiSources.WorldGuard::new);
@@ -96,6 +97,17 @@ public class SourceRegistry {
 
     public CoreProtectSource coreProtect() {
         return coreProtect;
+    }
+
+    public void captureSpaShop() {
+        if (!config.sourceEnabled(spaShop.id())) {
+            return;
+        }
+        try {
+            spaShop.capture();
+        } catch (RuntimeException | LinkageError exception) {
+            logger.warning("SpaShop の店舗一覧を取得できませんでした: " + exception);
+        }
     }
 
     /**

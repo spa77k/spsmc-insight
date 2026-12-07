@@ -10,8 +10,8 @@ import dev.spa.insight.listener.CombatListener;
 import dev.spa.insight.listener.InventoryListener;
 import dev.spa.insight.listener.MovementListener;
 import dev.spa.insight.listener.ProgressionListener;
-import dev.spa.insight.listener.QuickShopListener;
 import dev.spa.insight.listener.SessionListener;
+import dev.spa.insight.listener.SpaShopListener;
 import dev.spa.insight.milestone.MilestoneRecorder;
 import dev.spa.insight.source.SourceRegistry;
 import dev.spa.insight.storage.Database;
@@ -102,9 +102,9 @@ public class InsightPlugin extends JavaPlugin {
             writer.execute(() -> database.recordSourceStatus("jobs_audit", "disabled", "jobs-audit.enabled=false"));
         }
         if (insightConfig.sourceEnabled("quickshop")) {
-            new QuickShopListener(this, tracker, database, writer).start();
+            new SpaShopListener(this, tracker, database, writer).start();
         } else {
-            writer.execute(() -> database.recordSourceStatus("quickshop_events", "disabled", "sources.quickshop=false"));
+            writer.execute(() -> database.recordSourceStatus(SpaShopListener.SOURCE, "disabled", "sources.quickshop=false"));
         }
         registerCommand();
         scheduleTasks();
@@ -195,16 +195,7 @@ public class InsightPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> tracker.flushAll(), flushTicks, flushTicks);
 
         // 外部プラグインの現在値は5分ごとに取り込む。相手に負荷をかけないための間隔。
-        getServer().getScheduler().runTaskTimer(this, () -> {
-            List<UUID> targets = new ArrayList<>();
-            for (Player player : getServer().getOnlinePlayers()) {
-                targets.add(player.getUniqueId());
-            }
-            if (targets.isEmpty()) {
-                return;
-            }
-            writer.execute(() -> sources.collectAll(targets));
-        }, 20L * 60L, 20L * 300L);
+        getServer().getScheduler().runTaskTimer(this, this::snapshotSources, 20L * 60L, 20L * 300L);
 
         if (insightConfig.exportEnabled()) {
             getServer().getScheduler().runTaskTimerAsynchronously(this, this::maybeExport, 20L * 120L, 20L * 300L);
@@ -219,6 +210,18 @@ public class InsightPlugin extends JavaPlugin {
                 }
             }), 20L * 600L, 20L * 60L * 60L * 24L);
         }
+    }
+
+    private void snapshotSources() {
+        List<UUID> targets = new ArrayList<>();
+        for (Player player : getServer().getOnlinePlayers()) {
+            targets.add(player.getUniqueId());
+        }
+        if (targets.isEmpty()) {
+            return;
+        }
+        sources.captureSpaShop();
+        writer.execute(() -> sources.collectAll(targets));
     }
 
     /**

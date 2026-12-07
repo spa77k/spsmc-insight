@@ -31,7 +31,6 @@ class ReflectTest {
 
     /**
      * Impl だけを自分で定義し、Missing は見つからないことにするクラスローダー。
-     * QuickShop 本体が PlaceholderAPI なしで読み込まれた状態を再現する。
      */
     private static final class WithoutMissing extends ClassLoader {
         WithoutMissing() {
