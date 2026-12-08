@@ -1,7 +1,6 @@
 package dev.spa.insight.storage;
 
 import org.bukkit.plugin.Plugin;
-import dev.spa.insight.jobs.JobsAuditStore;
 
 import java.io.File;
 import java.sql.Connection;
@@ -180,7 +179,6 @@ public class Database {
                     bytes INTEGER NOT NULL
                 )
                 """);
-            JobsAuditStore.createTable(statement);
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_uuid ON sessions (uuid)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_join ON sessions (join_at)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_day ON sessions (day)");

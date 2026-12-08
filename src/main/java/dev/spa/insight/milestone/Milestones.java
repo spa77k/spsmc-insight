@@ -42,7 +42,6 @@ public final class Milestones {
     public static final String FIRST_LOCK = "first_container_lock";
     public static final String FIRST_SHOP_CREATE = "first_shop_created";
     public static final String FIRST_SHOP_TRADE = "first_shop_trade";
-    public static final String FIRST_JOB = "first_job_joined";
     public static final String FIRST_CONTRACT_POST = "first_contract_posted";
     public static final String FIRST_CONTRACT_ACCEPT = "first_contract_accepted";
     public static final String FIRST_DISCORD_LINK = "first_discord_link";
@@ -69,7 +68,6 @@ public final class Milestones {
             FIRST_DISCORD_LINK,
             LEVEL_1,
             FIRST_CLAIM,
-            FIRST_JOB,
             FIRST_SHOP_CREATE,
             FIRST_SHOP_TRADE,
             FIRST_CONTRACT_POST,

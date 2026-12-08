@@ -70,10 +70,6 @@ public final class TimeUtil {
         return LocalDate.parse(dayKey, DAY);
     }
 
-    public static long dayStartMillis(String dayKey) {
-        return parseDay(dayKey).atStartOfDay(ZONE).toInstant().toEpochMilli();
-    }
-
     public static long daysBetween(String fromDayKey, String toDayKey) {
         return ChronoUnit.DAYS.between(parseDay(fromDayKey), parseDay(toDayKey));
     }

@@ -53,7 +53,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 
 ### マイルストーン（初回到達）
 
-`first_join` / `first_interact` / `first_block_break` / `first_block_place` / `first_craft` / `first_chat` / `first_advancement` / `first_ore_mined` / `first_death` / `first_world_change` / `first_resource_world` / `first_build_world` / `first_discord_link` / `reached_level_1` / `first_land_claim` / `first_job_joined` / `first_shop_created` / `first_shop_trade` / `first_contract_posted` / `first_contract_accepted` / `second_session` / `returned_next_day` / `playtime_1h` / … など。
+`first_join` / `first_interact` / `first_block_break` / `first_block_place` / `first_craft` / `first_chat` / `first_advancement` / `first_ore_mined` / `first_death` / `first_world_change` / `first_resource_world` / `first_build_world` / `first_discord_link` / `reached_level_1` / `first_land_claim` / `first_shop_created` / `first_shop_trade` / `first_contract_posted` / `first_contract_accepted` / `second_session` / `returned_next_day` / `playtime_1h` / … など。
 
 到達時刻は**最も古い記録が残ります**。あとから同じ項目を観測しても上書きされません。
 
@@ -92,7 +92,6 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 
 | ソース | 取得元 | 取るもの |
 | --- | --- | --- |
-| `coreprotect` | `plugins/CoreProtect/database.db` | 過去の活動日（遡及専用。定期取り込みはしない） |
 | `spacoin` | `plugins/SpaCoin/userdata/<UUID>.yml` | 所持金・最後の名前 |
 | `ecolife` | `plugins/EcoLifeAssist/homes.yml` | ホーム数 |
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
@@ -100,12 +99,10 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |
 | `vault` | ServicesManager | 残高 |
 | `luckperms` | ServicesManager | 主グループ |
-| `jobs` | Jobs Reborn API | 就いている職業とレベル |
 | `spaguard` | SpaGuard API | 土地の合計の広さ、土地の数 |
 | `quickshop` | SpaShop API | 所有ショップ数 |
 | `bolt` | Bolt API | コンテナ保護数 |
 | `discordsrv` | DiscordSRV API | 連携済み Discord ID |
-| `worldguard` | WorldGuard API | 所有リージョン数 |
 | `multiverse` | Bukkit / Multiverse-Core | 現在ワールドと環境 |
 
 SpaShop は、上の定期取り込みとは別に、ショップの作成と取引をイベントで記録します（`sources.quickshop` が true のとき）。
@@ -147,16 +144,13 @@ DB内容への書き込み・journal mode変更・チェックポイントは行
 | `<world>/stats/<UUID>.json` | 通算プレイ時間、死亡数、採掘数、クラフト数、進捗数 |
 | `<world>/advancements/<UUID>.json` | 進捗の達成日時。**初参加日時の推定**と初回到達に使う |
 | `<world>/playerdata/<UUID>.dat` | ファイル更新時刻を最終ログインの近似として使う |
-| CoreProtect の `co_session` | 実際のログイン・ログアウト履歴（最大180日）。無い場合は `co_block` の操作日で代用 |
 
-復元した日別活動には `source: "backfill"` が付きます。`live` で記録済みの日は上書きしません。
+復元した初参加とマイルストーンには `source: "backfill"` が付きます。`live` で記録済みの値は上書きしません。
 
 **遡及値は推定です。** とくに次の点に注意してください。
 
-- CoreProtect の保持期間は180日です。それ以前の活動日は復元できません
 - 進捗ファイルから推定した初参加日時は、実際の初参加より**遅く**なることがあります（何も進捗を取らずに辞めた人は復元できません）
 - `playerdata` の更新時刻は、サーバー側の操作でも変わることがあります
-- 復元できるのは「その日に活動があったか」までで、セッション単位の行動カウンタは復元できません
 
 遡及は `insight.db` の `meta` にフラグを残し、二度目以降は実行しません。やり直すときは `/insight backfill --force` を使います。
 
@@ -230,7 +224,6 @@ retention:
   detail-days: 365              # 明細を残す日数
 backfill:
   enabled: true
-  use-coreprotect: true
   use-vanilla-stats: true
 sources: {}                     # ソースIDごとに false で無効化
 tracking:
@@ -269,9 +262,3 @@ AutomationWatch が運営用Discordへ通知した「自動化装置の疑い」
 - `summary.json` の `automation`: 今週と累計の件数、複数の場所で名前が出た土地の持ち主・設置者（`repeat_claim_owners` / `repeat_placers`）
 
 通知は1場所1回なので、同じ名前が複数の場所で出ていれば繰り返し作っている疑いがあります。いずれも運営が確認するための候補で、違反の確定ではありません。`automation.db` が無ければ `available: false` を出して読み飛ばします。
-
-## Jobsの支払い監査（試験実装）
-
-Jobs本体を変更せず、予定報酬と合算支払いをSQLiteと週次出力へ保存します。
-入金の確認（残高照合）はしません。完全な入金監査や職業別の実収入集計ではありません。
-取れるもの・取れないものは [Jobs監査の説明](docs/jobs-audit.md) を参照してください。

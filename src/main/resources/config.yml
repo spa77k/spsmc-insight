@@ -28,15 +28,11 @@ retention:
 # 起動時に一度だけ実行する過去データの遡及。
 backfill:
   enabled: true
-  # CoreProtect のデータベースから過去の活動日を再構成する。
-  use-coreprotect: true
   # サーバーの stats/*.json と advancements/*.json を読む。
   use-vanilla-stats: true
 
 # 外部プラグイン連携。false にしたソースは unavailable として扱う。
 sources:
-  coreprotect: true
-  jobs: true
   luckperms: true
   mclevel: true
   contractboard: true
@@ -49,7 +45,6 @@ sources:
   vault: true
   discordsrv: true
   mcauth: true
-  worldguard: true
   multiverse: true
 
 # 記録するイベント。負荷が問題になった項目だけ false にできる。
@@ -66,7 +61,3 @@ tracking:
   interactions: true
   # マテリアル別の内訳を上位いくつまで残すか。0で内訳を残さない。
   material-breakdown-top: 40
-
-# Jobs本体を変更しない受動監査。予定報酬と合算支払いを記録する。
-jobs-audit:
-  enabled: true

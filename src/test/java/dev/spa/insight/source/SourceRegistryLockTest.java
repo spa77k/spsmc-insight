@@ -111,26 +111,21 @@ class SourceRegistryLockTest {
         assertFalse(SourceStatus.unavailable("synthetic", "missing").retryable());
     }
 
-    @Test void otherSqliteAdaptersPreserveTransientProbeErrors() throws Exception {
+    @Test void contractBoardPreservesTransientProbeErrors() throws Exception {
         Path contracts = Files.createDirectory(folder.resolve("ContractBoard")).resolve("irai.db");
-        Path core = Files.createDirectory(folder.resolve("CoreProtect")).resolve("database.db");
-        for (Path path : List.of(contracts, core)) {
-            try (Connection writer = DriverManager.getConnection("jdbc:sqlite:" + path);
-                 Statement statement = writer.createStatement()) {
-                statement.execute("CREATE TABLE requests (id INTEGER)");
-                statement.execute("CREATE TABLE co_user (id INTEGER)");
-                SourceAdapter adapter = path.equals(contracts) ? new ContractBoardSource(folder.toFile())
-                        : new CoreProtectSource(folder.toFile());
-                statement.execute("BEGIN EXCLUSIVE");
-                try {
-                    SourceStatus status = adapter.probe();
-                    assertEquals(SourceStatus.ERROR, status.status());
-                    assertTrue(status.retryable());
-                } finally {
-                    statement.execute("ROLLBACK");
-                }
-                assertTrue(adapter.probe().usable());
+        try (Connection writer = DriverManager.getConnection("jdbc:sqlite:" + contracts);
+             Statement statement = writer.createStatement()) {
+            statement.execute("CREATE TABLE requests (id INTEGER)");
+            SourceAdapter adapter = new ContractBoardSource(folder.toFile());
+            statement.execute("BEGIN EXCLUSIVE");
+            try {
+                SourceStatus status = adapter.probe();
+                assertEquals(SourceStatus.ERROR, status.status());
+                assertTrue(status.retryable());
+            } finally {
+                statement.execute("ROLLBACK");
             }
+            assertTrue(adapter.probe().usable());
         }
     }
 

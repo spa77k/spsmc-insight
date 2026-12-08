@@ -31,7 +31,6 @@ public class SourceRegistry {
     /** 取り込みは書き込みスレッド、表示はメインスレッドから読むため同期化する。 */
     private final Map<String, SourceStatus> statuses =
             Collections.synchronizedMap(new LinkedHashMap<String, SourceStatus>());
-    private CoreProtectSource coreProtect;
     private final PluginApiSources.SpaShop spaShop = new PluginApiSources.SpaShop();
 
     public SourceRegistry(Database database, InsightConfig config, MilestoneRecorder milestones, Logger logger) {
@@ -42,8 +41,6 @@ public class SourceRegistry {
     }
 
     public void discover(File pluginsFolder) {
-        coreProtect = new CoreProtectSource(pluginsFolder);
-        register(() -> coreProtect);
         register(() -> new SpaCoinSource(pluginsFolder));
         register(() -> new EcoLifeHomesSource(pluginsFolder));
         register(() -> new McLevelSource(pluginsFolder));
@@ -51,12 +48,10 @@ public class SourceRegistry {
         register(() -> new ContractBoardSource(pluginsFolder));
         register(ServiceSources.Vault::new);
         register(ServiceSources.LuckPerms::new);
-        register(PluginApiSources.Jobs::new);
         register(PluginApiSources.SpaGuard::new);
         register(() -> spaShop);
         register(PluginApiSources.Bolt::new);
         register(PluginApiSources.DiscordSrv::new);
-        register(PluginApiSources.WorldGuard::new);
         register(PluginApiSources.Multiverse::new);
     }
 
@@ -93,10 +88,6 @@ public class SourceRegistry {
         synchronized (statuses) {
             return new LinkedHashMap<>(statuses);
         }
-    }
-
-    public CoreProtectSource coreProtect() {
-        return coreProtect;
     }
 
     public void captureSpaShop() {

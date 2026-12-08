@@ -54,10 +54,6 @@ public class InsightConfig {
         return config.getBoolean("backfill.enabled");
     }
 
-    public boolean backfillCoreProtect() {
-        return config.getBoolean("backfill.use-coreprotect");
-    }
-
     public boolean backfillVanillaStats() {
         return config.getBoolean("backfill.use-vanilla-stats");
     }
@@ -72,10 +68,6 @@ public class InsightConfig {
 
     public int materialBreakdownTop() {
         return Math.max(0, config.getInt("tracking.material-breakdown-top"));
-    }
-
-    public boolean jobsAuditEnabled() {
-        return config.getBoolean("jobs-audit.enabled");
     }
 
     /** 本番か jar の config.yml に書いてあればその値、どちらにも無い id は有効にする。 */

@@ -43,13 +43,13 @@
 - 起動時確認・収集中の排他ロック失敗から、次回収集で復帰し実際のスナップショットを保存
 - 破損DBは従来どおり再試行しない
 - 実際のSQLiteエラーコードでBUSY/LOCKEDとその拡張コードだけを分類
-- ContractBoard/CoreProtectの起動時確認でも一時ロックの情報を保持
+- ContractBoardの起動時確認でも一時ロックの情報を保持
 
 ## 実行方法
 
 通常は `mvn -B clean verify` で全テストと配布JAR作成を実行する。
 今回の検証環境はJDK 25、Maven 3.9.9、コンパイル対象Java 21。
-Mockitoの自己attachが制限される環境では既存Jobsテストが起動できないため、
+Mockitoの自己attachが制限される環境ではテストが起動できないため、
 プロジェクト指定バージョンのMockitoを起動時Java agentとして指定する:
 
 ```sh
