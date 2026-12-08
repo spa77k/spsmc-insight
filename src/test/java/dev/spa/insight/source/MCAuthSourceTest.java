@@ -25,13 +25,11 @@ class MCAuthSourceTest {
     private static final UUID NOT_TARGETED = UUID.fromString("33333333-3333-3333-3333-333333333333");
     @TempDir Path folder;
     Path database;
-    Path legacy;
     MCAuthSource source;
 
     @BeforeEach void setUp() throws Exception {
         Path auth = Files.createDirectory(folder.resolve("MCAuth"));
         database = auth.resolve("mcauth.db");
-        legacy = auth.resolve("data.yml");
         source = new MCAuthSource(folder.toFile());
     }
 
@@ -65,45 +63,7 @@ class MCAuthSourceTest {
         }
     }
 
-    @Test void databaseTakesPrecedenceOverStaleLegacyLinks() throws Exception {
-        writeLegacy();
-        try (Connection ignored = createDatabase()) { }
-        assertEquals(SourceStatus.AVAILABLE, source.probe().status());
-        assertTrue(source.probe().detail().endsWith("mcauth.db"));
-        assertUnlinked(collect(), LINKED);
-    }
-
-    @Test void fallsBackToLegacyOnlyWhenDatabaseIsAbsent() throws Exception {
-        writeLegacy();
-        byte[] before = Files.readAllBytes(legacy);
-        assertEquals(SourceStatus.AVAILABLE, source.probe().status());
-        assertTrue(source.probe().detail().contains("legacy YAML"));
-        RecordingSink sink = collect();
-        assertLinked(sink, "10001", "synthetic-user");
-        assertUnlinked(sink, UNLINKED);
-        assertArrayEquals(before, Files.readAllBytes(legacy));
-        assertFalse(Files.exists(database));
-    }
-
-    @Test void switchesToDatabaseIfItAppearsAfterLegacyProbe() throws Exception {
-        writeLegacy();
-        assertEquals(SourceStatus.AVAILABLE, source.probe().status());
-        try (Connection ignored = createDatabase()) { }
-        assertUnlinked(collect(), LINKED);
-    }
-
-    @Test void doesNotReturnToLegacyWhenPreviouslyObservedDatabaseDisappears() throws Exception {
-        writeLegacy();
-        try (Connection ignored = createDatabase()) { }
-        assertEquals(SourceStatus.AVAILABLE, source.probe().status());
-        Files.delete(database);
-        assertEquals(SourceStatus.ERROR, source.probe().status());
-        assertThrows(Exception.class, this::collect);
-        assertFalse(Files.exists(database));
-    }
-
-    @Test void malformedDatabaseDoesNotFallBackToStaleLegacy() throws Exception {
-        writeLegacy();
+    @Test void malformedDatabaseIsAnError() throws Exception {
         Files.writeString(database, "not a database");
         byte[] before = Files.readAllBytes(database);
         assertEquals(SourceStatus.ERROR, source.probe().status());
@@ -111,8 +71,7 @@ class MCAuthSourceTest {
         assertArrayEquals(before, Files.readAllBytes(database));
     }
 
-    @Test void databasePathThatIsDirectoryDoesNotFallBackToLegacy() throws Exception {
-        writeLegacy();
+    @Test void databasePathThatIsDirectoryIsAnError() throws Exception {
         Files.createDirectory(database);
         assertEquals(SourceStatus.ERROR, source.probe().status());
         assertThrows(Exception.class, this::collect);
@@ -134,25 +93,6 @@ class MCAuthSourceTest {
         assertEquals(SourceStatus.UNAVAILABLE, source.probe().status());
         assertThrows(Exception.class, this::collect);
         assertFalse(Files.exists(database));
-        assertFalse(Files.exists(legacy));
-    }
-
-    @Test void malformedLegacyYamlAndWrongSectionShapesAreErrors() throws Exception {
-        for (String content : List.of("authenticated: [\n", "authenticated: wrong\n",
-                "authenticated:\n  " + LINKED + ": wrong\n")) {
-            Files.writeString(legacy, content);
-            assertEquals(SourceStatus.ERROR, source.probe().status(), content);
-            assertThrows(Exception.class, this::collect, content);
-        }
-    }
-
-    @Test void emptyLegacyContainsNoLinkedPlayers() throws Exception {
-        Files.writeString(legacy, "authenticated: {}\n");
-        assertEquals(SourceStatus.AVAILABLE, source.probe().status());
-        RecordingSink sink = collect();
-        assertUnlinked(sink, LINKED);
-        assertUnlinked(sink, UNLINKED);
-        assertTrue(sink.milestones.isEmpty());
     }
 
     private Connection createDatabase() throws Exception {
@@ -174,12 +114,6 @@ class MCAuthSourceTest {
             statement.setString(4, discordName);
             statement.executeUpdate();
         }
-    }
-
-    private void writeLegacy() throws Exception {
-        Files.writeString(legacy, "authenticated:\n  " + LINKED + ":\n"
-                + "    name: SyntheticPlayer\n    discord-user-id: '10001'\n"
-                + "    discord-user-name: synthetic-user\n");
     }
 
     private RecordingSink collect() throws Exception {

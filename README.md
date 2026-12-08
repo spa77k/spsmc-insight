@@ -96,7 +96,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `spacoin` | `plugins/SpaCoin/userdata/<UUID>.yml` | 所持金・最後の名前 |
 | `ecolife` | `plugins/EcoLifeAssist/homes.yml` | ホーム数 |
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
-| `mcauth` | `plugins/MCAuth/mcauth.db`（DBが無い旧版のみ `data.yml`） | Discord 連携の有無とID |
+| `mcauth` | `plugins/MCAuth/mcauth.db` | Discord 連携の有無とID |
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |
 | `vault` | ServicesManager | 残高 |
 | `luckperms` | ServicesManager | 主グループ |
@@ -117,9 +117,7 @@ SpaShop は、上の定期取り込みとは別に、ショップの作成と取
 
 **他プラグインのデータベースへは書き込みません。**読み取り専用で開きます。
 
-MCAuth は現在の `authenticated_players` テーブルを優先します。DBが存在して読み取り・
-スキーマ確認に失敗した場合は `error` とし、古い `data.yml` に残った連携を採用しません。
-一度DBを検出した後にファイルが消えた場合も同様です。旧YAMLの構文・構造エラーも欠測として扱います。
+MCAuth は `authenticated_players` テーブルを読みます。読み取り・スキーマ確認に失敗した場合は `error` とします。
 連携が解除されたプレイヤーは `linked: false` とし、前回のDiscord ID・名前を空に更新します。
 
 稼働中の外部SQLiteは `mode=ro` で開き、`immutable` や `nolock` は指定しません。
