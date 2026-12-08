@@ -14,7 +14,7 @@ public final class JobsAuditStore {
     private final Database database;
     public JobsAuditStore(Database database) { this.database = database; }
 
-    public static void migrate(Statement s) throws SQLException {
+    public static void createTable(Statement s) throws SQLException {
         s.execute("""
             CREATE TABLE IF NOT EXISTS jobs_audit (
               id TEXT PRIMARY KEY, occurred_at INTEGER NOT NULL, uuid TEXT NOT NULL,

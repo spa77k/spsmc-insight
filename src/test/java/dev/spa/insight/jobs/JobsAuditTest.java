@@ -12,7 +12,7 @@ import static org.mockito.Mockito.*;
 
 class JobsAuditTest {
     @TempDir Path folder;
-    @Test void migrationIdempotenceAndExportExcludePlansAndCancelledBatches() throws Exception {
+    @Test void reopenIdempotenceAndExportExcludePlansAndCancelledBatches() throws Exception {
         Plugin plugin = mock(Plugin.class);
         when(plugin.getDataFolder()).thenReturn(folder.toFile());
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());

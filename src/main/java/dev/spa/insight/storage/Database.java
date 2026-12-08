@@ -16,8 +16,6 @@ import java.sql.Statement;
  */
 public class Database {
 
-    private static final int SCHEMA_VERSION = 2;
-
     private final Plugin plugin;
     private Connection connection;
 
@@ -43,7 +41,6 @@ public class Database {
             statement.execute("PRAGMA foreign_keys=ON");
         }
         createTables();
-        setMeta("schema_version", String.valueOf(SCHEMA_VERSION));
     }
 
     public Connection connection() {
@@ -183,7 +180,7 @@ public class Database {
                     bytes INTEGER NOT NULL
                 )
                 """);
-            JobsAuditStore.migrate(statement);
+            JobsAuditStore.createTable(statement);
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_uuid ON sessions (uuid)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_join ON sessions (join_at)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_day ON sessions (day)");
