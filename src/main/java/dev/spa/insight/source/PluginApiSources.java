@@ -3,6 +3,7 @@ package dev.spa.insight.source;
 import dev.spa.insight.milestone.Milestones;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -101,49 +102,48 @@ public final class PluginApiSources {
     }
 
     /**
-     * GriefPrevention の土地保護。初めて自分の土地を持った時点は定着の分かれ目になりやすい。
+     * SpaGuard の土地保護。初めて自分の土地を持った時点は定着の分かれ目になりやすい。
      */
-    public static class GriefPrevention implements SourceAdapter {
+    public static class SpaGuard implements SourceAdapter {
 
         @Override
         public String id() {
-            return "griefprevention";
+            return "spaguard";
         }
 
         @Override
         public SourceStatus probe() {
-            Plugin found = plugin("GriefPrevention");
+            Plugin found = plugin("SpaGuard");
             if (found == null) {
-                return SourceStatus.unavailable(id(), "GriefPrevention が読み込まれていません");
+                return SourceStatus.unavailable(id(), "SpaGuard が読み込まれていません");
             }
-            if (dataStore() == null) {
-                return SourceStatus.unavailable(id(), "dataStore を取得できません");
+            if (api() == null) {
+                return SourceStatus.unavailable(id(), "LandApi を取得できません");
             }
             return SourceStatus.available(id(), "version=" + version(found));
         }
 
-        private Object dataStore() {
-            Class<?> type = Reflect.type("me.ryanhamshire.GriefPrevention.GriefPrevention");
-            Object instance = Reflect.staticField(type, "instance");
-            return instance == null ? null : Reflect.field(instance, "dataStore");
+        private Object api() {
+            Class<?> type = Reflect.type("dev.spa.guard.api.LandApi");
+            if (type == null) {
+                return null;
+            }
+            RegisteredServiceProvider<?> registration = Bukkit.getServicesManager().getRegistration(type);
+            return registration == null ? null : registration.getProvider();
         }
 
         @Override
         public void collect(Sink sink) {
-            Object dataStore = dataStore();
-            if (dataStore == null) {
+            Object api = api();
+            if (api == null) {
                 return;
             }
             for (UUID uuid : sink.targets()) {
-                Object data = Reflect.call(dataStore, "getPlayerData", uuid);
-                if (data == null) {
-                    continue;
+                long area = Reflect.asLong(Reflect.call(api, "totalArea", uuid), -1);
+                if (area >= 0) {
+                    sink.value(uuid, "land_area", area);
                 }
-                int accrued = Reflect.asInt(Reflect.call(data, "getAccruedClaimBlocks"), -1);
-                if (accrued >= 0) {
-                    sink.value(uuid, "accrued_claim_blocks", accrued);
-                }
-                Object claims = Reflect.call(data, "getClaims");
+                Object claims = Reflect.call(api, "landsOf", uuid);
                 if (claims instanceof Collection<?> list) {
                     sink.value(uuid, "claims", list.size());
                     if (!list.isEmpty()) {

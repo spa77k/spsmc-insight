@@ -42,7 +42,7 @@ sources:
   contractboard: true
   # SpaShop の店舗と成約。既存の設定キーを引き継ぐ。
   quickshop: true
-  griefprevention: true
+  spaguard: true
   bolt: true
   spacoin: true
   ecolife: true

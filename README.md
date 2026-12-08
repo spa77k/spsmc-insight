@@ -101,7 +101,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `vault` | ServicesManager | 残高 |
 | `luckperms` | ServicesManager | 主グループ |
 | `jobs` | Jobs Reborn API | 就いている職業とレベル |
-| `griefprevention` | GriefPrevention API | 保護ブロック数、クレーム数 |
+| `spaguard` | SpaGuard API | 土地の合計の広さ、土地の数 |
 | `quickshop` | SpaShop API | 所有ショップ数 |
 | `bolt` | Bolt API | コンテナ保護数 |
 | `discordsrv` | DiscordSRV API | 連携済み Discord ID |
@@ -267,7 +267,7 @@ ARG INSIGHT_SHA256=<リリース作成後に算出する>
 
 AutomationWatch が運営用Discordへ通知した「自動化装置の疑い」（`plugins/AutomationWatch/automation.db`）を読み取り専用で開き、週次の出力に含めます。
 
-- `automation.jsonl`: その週に検出した場所。座標、BlueMapのURL、土地の持ち主（GriefPrevention）、装置を置いた人と設置日時（CoreProtect）、動きの内訳（`transfer` / `pickup` / `piston` / `dispense` / `mob_death`）
+- `automation.jsonl`: その週に検出した場所。座標、BlueMapのURL、土地の持ち主（SpaGuard）、装置を置いた人と設置日時（CoreProtect）、動きの内訳（`transfer` / `pickup` / `piston` / `dispense` / `mob_death`）
 - `summary.json` の `automation`: 今週と累計の件数、複数の場所で名前が出た土地の持ち主・設置者（`repeat_claim_owners` / `repeat_placers`）
 
 通知は1場所1回なので、同じ名前が複数の場所で出ていれば繰り返し作っている疑いがあります。いずれも運営が確認するための候補で、違反の確定ではありません。`automation.db` が無ければ `available: false` を出して読み飛ばします。

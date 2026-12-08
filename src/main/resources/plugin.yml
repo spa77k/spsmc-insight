@@ -11,7 +11,7 @@ softdepend:
   - McLevel
   - ContractBoard
   - SpaShop
-  - GriefPrevention
+  - SpaGuard
   - Bolt
   - Vault
   - Multiverse-Core

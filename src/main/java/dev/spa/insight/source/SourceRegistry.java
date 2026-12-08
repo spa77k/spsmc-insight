@@ -52,7 +52,7 @@ public class SourceRegistry {
         register(ServiceSources.Vault::new);
         register(ServiceSources.LuckPerms::new);
         register(PluginApiSources.Jobs::new);
-        register(PluginApiSources.GriefPrevention::new);
+        register(PluginApiSources.SpaGuard::new);
         register(() -> spaShop);
         register(PluginApiSources.Bolt::new);
         register(PluginApiSources.DiscordSrv::new);
