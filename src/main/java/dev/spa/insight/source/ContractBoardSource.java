@@ -17,7 +17,7 @@ public class ContractBoardSource implements SourceAdapter {
     private final File database;
 
     public ContractBoardSource(File pluginsFolder) {
-        this.database = SqliteReader.findDatabase(new File(pluginsFolder, "ContractBoard"), "irai.db", "contractboard.db");
+        this.database = SqliteReader.findDatabase(new File(pluginsFolder, "ContractBoard"), "irai.db");
     }
 
     @Override
