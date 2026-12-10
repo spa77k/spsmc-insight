@@ -43,7 +43,6 @@ sources:
   spacoin: true
   ecolife: true
   vault: true
-  discordsrv: true
   mcauth: true
   multiverse: true
 

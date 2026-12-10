@@ -209,50 +209,6 @@ public final class PluginApiSources {
     }
 
     /**
-     * DiscordSRV の連携済みDiscord ID。MCAuth とは別経路の紐付けを拾う。
-     */
-    public static class DiscordSrv implements SourceAdapter {
-
-        @Override
-        public String id() {
-            return "discordsrv";
-        }
-
-        @Override
-        public SourceStatus probe() {
-            Plugin found = plugin("DiscordSRV");
-            if (found == null) {
-                return SourceStatus.unavailable(id(), "DiscordSRV が読み込まれていません");
-            }
-            if (linkManager() == null) {
-                return SourceStatus.unavailable(id(), "AccountLinkManager を取得できません");
-            }
-            return SourceStatus.available(id(), "version=" + version(found));
-        }
-
-        private Object linkManager() {
-            Class<?> type = Reflect.type("github.scarsz.discordsrv.DiscordSRV");
-            Object instance = Reflect.callStatic(type, "getPlugin");
-            return instance == null ? null : Reflect.call(instance, "getAccountLinkManager");
-        }
-
-        @Override
-        public void collect(Sink sink) {
-            Object manager = linkManager();
-            if (manager == null) {
-                return;
-            }
-            for (UUID uuid : sink.targets()) {
-                String discordId = Reflect.asString(Reflect.call(manager, "getDiscordId", uuid));
-                sink.value(uuid, "discord_id", discordId == null ? "" : discordId);
-                if (discordId != null && !discordId.isBlank()) {
-                    sink.milestone(uuid, Milestones.FIRST_DISCORD_LINK, sink.now(), "discordsrv");
-                }
-            }
-        }
-    }
-
-    /**
      * Multiverse のワールド構成。プレイヤーごとの現在地と、サーバーのワールド一覧を残す。
      */
     public static class Multiverse implements SourceAdapter {

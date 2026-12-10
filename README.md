@@ -102,7 +102,6 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `spaguard` | SpaGuard API | 土地の合計の広さ、土地の数 |
 | `quickshop` | SpaShop API | 所有ショップ数 |
 | `bolt` | Bolt API | コンテナ保護数 |
-| `discordsrv` | DiscordSRV API | 連携済み Discord ID |
 | `multiverse` | Bukkit / Multiverse-Core | 現在ワールドと環境 |
 
 SpaShop は、上の定期取り込みとは別に、ショップの作成と取引をイベントで記録します（`sources.quickshop` が true のとき）。
@@ -251,7 +250,7 @@ ARG INSIGHT_SHA256=<リリース作成後に算出する>
 
 - **記録するのは事実だけです。** 「なぜ辞めたか」は出力しません。ファネルとセッションの並びから、運営が仮説を立てるための材料を出すところまでです
 - **ファネルの並びは想定する体験順であり、実際の到達順ではありません。** `funnel.json` の `drop_from_previous` が負になることがあります（後段の方が到達者が多い場合）。これは並びが実態と違うことを示す情報として、そのまま残しています
-- **`first_discord_link` の到達時刻は、連携を最初に観測した時刻です。** MCAuth・DiscordSRV のどちらもリンク日時を保持していないため、実際に連携した時刻ではありません
+- **`first_discord_link` の到達時刻は、連携を最初に観測した時刻です。** MCAuth がリンク日時を保持していないため、実際に連携した時刻ではありません
 - **同時接続が多いサーバーで使う場合は、`tracking.movement` を落として様子を見てください。** 移動イベントの加算処理は軽くしています
 
 ## 自動化装置の検出記録

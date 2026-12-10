@@ -51,7 +51,6 @@ public class SourceRegistry {
         register(PluginApiSources.SpaGuard::new);
         register(() -> spaShop);
         register(PluginApiSources.Bolt::new);
-        register(PluginApiSources.DiscordSrv::new);
         register(PluginApiSources.Multiverse::new);
     }
 

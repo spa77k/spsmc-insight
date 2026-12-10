@@ -13,7 +13,6 @@ softdepend:
   - Bolt
   - Vault
   - Multiverse-Core
-  - DiscordSRV
   - MCAuth
 commands:
   insight:
