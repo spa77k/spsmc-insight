@@ -50,7 +50,7 @@ public class SourceRegistry {
         register(ServiceSources.LuckPerms::new);
         register(PluginApiSources.SpaGuard::new);
         register(() -> spaShop);
-        register(PluginApiSources.Bolt::new);
+        register(PluginApiSources.SpaLock::new);
         register(PluginApiSources.Multiverse::new);
     }
 

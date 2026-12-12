@@ -101,7 +101,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `luckperms` | ServicesManager | 主グループ |
 | `spaguard` | SpaGuard API | 土地の合計の広さ、土地の数 |
 | `quickshop` | SpaShop API | 所有ショップ数 |
-| `bolt` | Bolt API | コンテナ保護数 |
+| `bolt` | SpaLock API | チェストのロック数 |
 | `multiverse` | Bukkit / Multiverse-Core | 現在ワールドと環境 |
 
 SpaShop は、上の定期取り込みとは別に、ショップの作成と取引をイベントで記録します（`sources.quickshop` が true のとき）。

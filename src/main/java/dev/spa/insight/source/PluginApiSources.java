@@ -153,9 +153,9 @@ public final class PluginApiSources {
     }
 
     /**
-     * Bolt のコンテナ保護数。チェストを守り始めたかどうかを見る。
+     * SpaLock のチェストのロック数（ラージチェストは2つ）。チェストを守り始めたかどうかを見る。設定キーは前の Bolt のものを引き継ぐ。
      */
-    public static class Bolt implements SourceAdapter {
+    public static class SpaLock implements SourceAdapter {
 
         @Override
         public String id() {
@@ -164,42 +164,29 @@ public final class PluginApiSources {
 
         @Override
         public SourceStatus probe() {
-            Plugin found = plugin("Bolt");
+            Plugin found = plugin("SpaLock");
             if (found == null) {
-                return SourceStatus.unavailable(id(), "Bolt が読み込まれていません");
+                return SourceStatus.unavailable(id(), "SpaLock が読み込まれていません");
             }
-            if (store() == null) {
-                return SourceStatus.unavailable(id(), "Bolt の Store を取得できません");
+            if (counts() == null) {
+                return SourceStatus.unavailable(id(), "SpaLock のロック数を取得できません");
             }
             return SourceStatus.available(id(), "version=" + version(found));
         }
 
-        private Object store() {
-            Plugin found = plugin("Bolt");
-            Object bolt = Reflect.call(found, "getBolt");
-            return bolt == null ? null : Reflect.call(bolt, "getStore");
+        private Map<?, ?> counts() {
+            Plugin found = plugin("SpaLock");
+            return found != null && Reflect.call(found, "ownerCounts") instanceof Map<?, ?> map ? map : null;
         }
 
         @Override
         public void collect(Sink sink) {
-            Object store = store();
-            if (store == null) {
+            Map<?, ?> owned = counts();
+            if (owned == null) {
                 return;
-            }
-            Object future = Reflect.call(store, "loadProtections");
-            Object protections = future == null ? null : Reflect.call(future, "join");
-            if (!(protections instanceof Collection<?> list)) {
-                return;
-            }
-            Map<UUID, Integer> owned = new HashMap<>();
-            for (Object protection : list) {
-                Object owner = Reflect.call(protection, "getOwner");
-                if (owner instanceof UUID uuid) {
-                    owned.merge(uuid, 1, Integer::sum);
-                }
             }
             for (UUID uuid : sink.targets()) {
-                int count = owned.getOrDefault(uuid, 0);
+                int count = owned.get(uuid) instanceof Integer value ? value : 0;
                 sink.value(uuid, "protections", count);
                 if (count > 0) {
                     sink.milestone(uuid, Milestones.FIRST_LOCK, sink.now(), "protections=" + count);

@@ -10,7 +10,7 @@ softdepend:
   - ContractBoard
   - SpaShop
   - SpaGuard
-  - Bolt
+  - SpaLock
   - Vault
   - Multiverse-Core
   - MCAuth
