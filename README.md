@@ -97,7 +97,6 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
 | `mcauth` | `plugins/MCAuth/mcauth.db` | Discord 連携の有無とID |
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |
-| `vault` | ServicesManager | 残高 |
 | `luckperms` | ServicesManager | 主グループ |
 | `spaguard` | SpaGuard API | 土地の合計の広さ、土地の数 |
 | `quickshop` | SpaShop API | 所有ショップ数 |

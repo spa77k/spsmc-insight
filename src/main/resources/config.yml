@@ -43,7 +43,6 @@ sources:
   bolt: true
   spacoin: true
   ecolife: true
-  vault: true
   mcauth: true
   multiverse: true
 
