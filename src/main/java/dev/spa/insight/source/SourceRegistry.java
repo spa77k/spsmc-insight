@@ -46,6 +46,7 @@ public class SourceRegistry {
         register(() -> new McLevelSource(pluginsFolder));
         register(() -> new MCAuthSource(pluginsFolder));
         register(() -> new ContractBoardSource(pluginsFolder));
+        register(() -> new SpaJobSource(pluginsFolder));
         register(ServiceSources.LuckPerms::new);
         register(PluginApiSources.SpaGuard::new);
         register(() -> spaShop);

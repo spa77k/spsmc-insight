@@ -36,6 +36,7 @@ sources:
   luckperms: true
   mclevel: true
   contractboard: true
+  spajob: true
   # SpaShop の店舗と成約。既存の設定キーを引き継ぐ。
   quickshop: true
   spaguard: true
@@ -45,6 +46,11 @@ sources:
   ecolife: true
   mcauth: true
   multiverse: true
+
+# 北極星の指標「その週に遊んだ住民の数」。summary.json の residents に出す。
+residents:
+  # 数えないプレイヤーのUUID（運営など）。
+  exclude-uuids: []
 
 # 記録するイベント。負荷が問題になった項目だけ false にできる。
 tracking:

@@ -53,9 +53,21 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 
 ### マイルストーン（初回到達）
 
-`first_join` / `first_interact` / `first_block_break` / `first_block_place` / `first_craft` / `first_chat` / `first_advancement` / `first_ore_mined` / `first_death` / `first_world_change` / `first_resource_world` / `first_build_world` / `first_discord_link` / `reached_level_1` / `first_land_claim` / `first_shop_created` / `first_shop_trade` / `first_contract_posted` / `first_contract_accepted` / `second_session` / `returned_next_day` / `playtime_1h` / … など。
+`first_join` / `first_interact` / `first_block_break` / `first_block_place` / `first_craft` / `first_chat` / `first_advancement` / `first_ore_mined` / `first_death` / `first_world_change` / `first_resource_world` / `first_build_world` / `first_discord_link` / `reached_level_1` / `first_land_claim` / `first_job_joined` / `first_shop_created` / `first_shop_trade` / `first_contract_posted` / `first_contract_accepted` / `second_session` / `returned_next_day` / `playtime_1h` / … など。
 
 到達時刻は**最も古い記録が残ります**。あとから同じ項目を観測しても上書きされません。
+
+## 住民の数（北極星の指標）
+
+運営が毎週まず見る数字は、`summary.json` の `residents.active_residents`（その週に参加した住民の数）です。
+
+住民は、次の3つをすべて満たした人です。住民になった時刻は、3つ目を満たした時刻です。
+
+1. 職業に就いた（`first_job_joined`）
+2. 土地を保護したか、ショップを作った（`first_land_claim` / `first_shop_created`）
+3. ショップで買ったか、依頼を出したか受けた（`first_shop_trade` / `first_contract_posted` / `first_contract_accepted`）
+
+`residents` には、`active_residents` のほかに、週の終わりまでに住民になった人の数（`total_residents`）、その週に住民になった人の数（`new_residents`）、住民ごとの一覧（`players`）が入ります。運営など数えない人は `config.yml` の `residents.exclude-uuids` に書きます。
 
 ## コホートと残存率の定義
 
@@ -73,7 +85,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 
 | ファイル | 形式 | 内容 |
 | --- | --- | --- |
-| `summary.json` | JSON | その週の全体像。参加人数、新規、復帰、カウンタ合計、上位内訳、生成したファイルとサイズ、警告 |
+| `summary.json` | JSON | その週の全体像。参加人数、新規、復帰、住民の数、カウンタ合計、上位内訳、生成したファイルとサイズ、警告 |
 | `cohorts.json` | JSON | 全コホートの D1/D7/D14/D30。メンバー個別の活動日一覧つき |
 | `funnel.json` | JSON | マイルストーン到達者数の並びと、コホート別の到達状況 |
 | `daily.jsonl` | JSONL | その週の日別活動（1行1プレイヤー1日） |
@@ -97,6 +109,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
 | `mcauth` | `plugins/MCAuth/mcauth.db` | Discord 連携の有無とID |
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |
+| `spajob` | `plugins/SpaJob/spajob.db` | 本職・副業と、職業に就いた初回（今の職業に替えた時刻なので、実際より遅く出ることがある） |
 | `luckperms` | ServicesManager | 主グループ |
 | `spaguard` | SpaGuard API | 土地の合計の広さ、土地の数 |
 | `quickshop` | SpaShop API | 所有ショップ数 |
@@ -224,6 +237,8 @@ backfill:
   enabled: true
   use-vanilla-stats: true
 sources: {}                     # ソースIDごとに false で無効化
+residents:
+  exclude-uuids: []             # 住民の数に入れないUUID（運営など）
 tracking:
   material-breakdown-top: 40    # 1セッションあたりに残す内訳の件数
 ```

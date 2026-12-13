@@ -88,6 +88,7 @@ public class ExportService {
         Map<String, Object> summary = buildSummary(weekKey, from, to, now, totals, materialTotals, commandTotals,
                 activePlayers, newPlayers, written, warnings);
         summary.put("automation", automation);
+        summary.put("residents", buildResidents(from, to, activePlayers));
         File summaryFile = writeJson(new File(directory, "summary.json"), summary);
         written.add(summaryFile);
 
@@ -409,6 +410,89 @@ public class ExportService {
         root.put("steps", steps);
         root.put("by_cohort", byCohort);
         return root;
+    }
+
+    /** 住民になったと見なす条件。どの組からも1つ以上の初回到達がある人を住民とする。 */
+    static final List<List<String>> RESIDENT_GROUPS = List.of(
+            List.of(Milestones.FIRST_JOB),
+            List.of(Milestones.FIRST_CLAIM, Milestones.FIRST_SHOP_CREATE),
+            List.of(Milestones.FIRST_SHOP_TRADE, Milestones.FIRST_CONTRACT_POST, Milestones.FIRST_CONTRACT_ACCEPT));
+
+    /**
+     * 北極星の指標「その週に遊んだ住民の数」。週の終わりまでに住民になっていて、その週に1回でも参加した人を数える。
+     */
+    private Map<String, Object> buildResidents(long from, long to, Set<String> activePlayers) throws SQLException {
+        Set<String> excluded = new HashSet<>(config.residentExcludeUuids());
+        Map<String, Map<String, Long>> reached = new HashMap<>();
+        Map<String, String> names = new HashMap<>();
+        try (PreparedStatement statement = database.prepare("""
+                SELECT m.uuid, p.name, m.key, m.achieved_at
+                FROM milestones m LEFT JOIN players p ON p.uuid = m.uuid
+                WHERE m.achieved_at < ?
+                """, to);
+             ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                String uuid = result.getString(1);
+                names.put(uuid, result.getString(2));
+                reached.computeIfAbsent(uuid, key -> new HashMap<>()).put(result.getString(3), result.getLong(4));
+            }
+        }
+
+        List<Object> players = new ArrayList<>();
+        int active = 0;
+        int becameThisWeek = 0;
+        for (Map.Entry<String, Map<String, Long>> entry : new TreeMap<>(reached).entrySet()) {
+            if (excluded.contains(entry.getKey())) {
+                continue;
+            }
+            long since = residentSince(entry.getValue());
+            if (since < 0) {
+                continue;
+            }
+            boolean playedThisWeek = activePlayers.contains(entry.getKey());
+            if (playedThisWeek) {
+                active++;
+            }
+            if (since >= from) {
+                becameThisWeek++;
+            }
+            Map<String, Object> node = Json.obj();
+            node.put("uuid", entry.getKey());
+            node.put("name", names.get(entry.getKey()));
+            node.put("resident_since", TimeUtil.stamp(since));
+            node.put("played_this_week", playedThisWeek);
+            players.add(node);
+        }
+
+        Map<String, Object> root = Json.obj();
+        root.put("active_residents", active);
+        root.put("total_residents", players.size());
+        root.put("new_residents", becameThisWeek);
+        root.put("definition", "職業（first_job_joined）、土地かショップ（first_land_claim / first_shop_created）、"
+                + "ショップでの購入か依頼（first_shop_trade / first_contract_posted / first_contract_accepted）の"
+                + "3つをすべて満たした人。active_residents はそのうちこの週に参加した人数");
+        root.put("excluded_uuids", excluded.size());
+        root.put("players", players);
+        return root;
+    }
+
+    /** 住民になった時刻。条件を満たしていなければ -1。 */
+    static long residentSince(Map<String, Long> reached) {
+        long since = 0;
+        for (List<String> group : RESIDENT_GROUPS) {
+            long first = Long.MAX_VALUE;
+            for (String key : group) {
+                Long at = reached.get(key);
+                if (at != null) {
+                    first = Math.min(first, at);
+                }
+            }
+            if (first == Long.MAX_VALUE) {
+                return -1;
+            }
+            since = Math.max(since, first);
+        }
+        return since;
     }
 
     private Map<String, Object> buildSources(long now) throws SQLException {

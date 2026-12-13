@@ -2,6 +2,8 @@ package dev.spa.insight;
 
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.util.List;
+
 /**
  * config.yml の読み取りを1箇所にまとめる。値はプラグインの起動時に固定する。
  * 既定値を引数で渡すと jar の config.yml の値が使われないため、引数なしで読む。
@@ -56,6 +58,10 @@ public class InsightConfig {
 
     public boolean backfillVanillaStats() {
         return config.getBoolean("backfill.use-vanilla-stats");
+    }
+
+    public List<String> residentExcludeUuids() {
+        return config.getStringList("residents.exclude-uuids");
     }
 
     public boolean sourceEnabled(String id) {
