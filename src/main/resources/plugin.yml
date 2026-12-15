@@ -16,7 +16,7 @@ softdepend:
 commands:
   insight:
     description: 分析データの出力と状態確認
-    usage: /insight <export|backfill|status|flush|sources|help>
+    usage: /insight <export|status|flush|sources|help>
     permission: insight.admin
 permissions:
   insight.admin:

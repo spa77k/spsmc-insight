@@ -67,7 +67,7 @@ public class MilestoneRecorder {
     }
 
     /**
-     * 遡及処理から呼ぶ同期版。書き込みスレッド上で直接実行する。
+     * 書き込みスレッド上で直接実行する同期版。
      */
     public void recordDirect(UUID uuid, String key, long achievedAt, String source, String detail) throws SQLException {
         try (PreparedStatement statement = database.prepare("""

@@ -25,12 +25,6 @@ retention:
   # 明細（sessions / session_counters）を残す日数。
   detail-days: 365
 
-# 起動時に一度だけ実行する過去データの遡及。
-backfill:
-  enabled: true
-  # サーバーの stats/*.json と advancements/*.json を読む。
-  use-vanilla-stats: true
-
 # 外部プラグイン連携。false にしたソースは unavailable として扱う。
 sources:
   luckperms: true

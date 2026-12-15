@@ -1,6 +1,5 @@
 package dev.spa.insight;
 
-import dev.spa.insight.backfill.BackfillService;
 import dev.spa.insight.command.InsightCommand;
 import dev.spa.insight.export.ExportService;
 import dev.spa.insight.listener.BlockListener;
@@ -19,7 +18,6 @@ import dev.spa.insight.storage.RetentionService;
 import dev.spa.insight.storage.SessionStore;
 import dev.spa.insight.tracking.SessionTracker;
 import dev.spa.insight.util.TimeUtil;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -43,7 +41,6 @@ public class InsightPlugin extends JavaPlugin {
     private SessionTracker tracker;
     private SourceRegistry sources;
     private ExportService exportService;
-    private BackfillService backfillService;
     private RetentionService retentionService;
     private InsightConfig insightConfig;
 
@@ -89,8 +86,6 @@ public class InsightPlugin extends JavaPlugin {
         sources.discover(pluginsFolder);
 
         exportService = new ExportService(database, insightConfig, sources, getDataFolder(), getLogger());
-        backfillService = new BackfillService(database, playerStore, milestones, insightConfig,
-                mainWorldFolder(), serverRoot(pluginsFolder), getLogger());
 
         registerListeners();
         if (insightConfig.sourceEnabled("quickshop")) {
@@ -100,17 +95,6 @@ public class InsightPlugin extends JavaPlugin {
         }
         registerCommand();
         scheduleTasks();
-
-        if (insightConfig.backfillEnabled() && !backfillService.alreadyDone()) {
-            writer.execute(() -> {
-                try {
-                    getLogger().info("導入前データの遡及を開始します。");
-                    backfillService.run(false);
-                } catch (Exception e) {
-                    getLogger().warning("遡及に失敗しました: " + e.getMessage());
-                }
-            });
-        }
 
         getLogger().info("SPSMCInsight を有効化しました。連携ソース: " + sources.statuses().size() + "件");
     }
@@ -171,7 +155,7 @@ public class InsightPlugin extends JavaPlugin {
 
     private void registerCommand() {
         InsightCommand executor = new InsightCommand(this, database, insightConfig, tracker, sources,
-                exportService, backfillService, retentionService, writer);
+                exportService, retentionService, writer);
         var command = getCommand("insight");
         if (command == null) {
             getLogger().warning("insight コマンドを登録できませんでした。");
@@ -240,33 +224,5 @@ public class InsightPlugin extends JavaPlugin {
                 getLogger().warning("週次エクスポートに失敗しました (" + target + "): " + e.getMessage());
             }
         });
-    }
-
-    /**
-     * stats / advancements / playerdata が置かれているワールドの最上位フォルダ。
-     * Paper 26.x の getWorldFolder() は dimensions/minecraft/overworld を返すため、
-     * level.dat のある階層まで遡って本体を特定する。
-     */
-    private File mainWorldFolder() {
-        List<World> worlds = getServer().getWorlds();
-        if (worlds.isEmpty()) {
-            return getDataFolder().getAbsoluteFile();
-        }
-        File current = worlds.get(0).getWorldFolder().getAbsoluteFile();
-        for (int depth = 0; current != null && depth < 6; depth++) {
-            if (new File(current, "level.dat").isFile()) {
-                return current;
-            }
-            current = current.getParentFile();
-        }
-        return worlds.get(0).getWorldFolder().getAbsoluteFile();
-    }
-
-    /**
-     * usercache.json が置かれているサーバーのルート。plugins/ の親にあたる。
-     */
-    private File serverRoot(File pluginsFolder) {
-        File parent = pluginsFolder.getParentFile();
-        return parent == null ? pluginsFolder : parent;
     }
 }

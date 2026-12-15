@@ -52,14 +52,6 @@ public class InsightConfig {
         return Math.max(30, config.getInt("retention.detail-days"));
     }
 
-    public boolean backfillEnabled() {
-        return config.getBoolean("backfill.enabled");
-    }
-
-    public boolean backfillVanillaStats() {
-        return config.getBoolean("backfill.use-vanilla-stats");
-    }
-
     public List<String> residentExcludeUuids() {
         return config.getStringList("residents.exclude-uuids");
     }

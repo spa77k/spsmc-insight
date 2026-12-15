@@ -145,26 +145,6 @@ DB内容への書き込み・journal mode変更・チェックポイントは行
 
 外部APIはコンパイル時に依存せず、すべてリフレクションかファイル読み取りで叩いています。相手のプラグインを更新してもこのプラグインのビルドは壊れません。
 
-## 導入前データの遡及
-
-初回起動時に一度だけ、サーバーに残っているファイルから過去を復元します。
-
-| 元データ | 使うもの |
-| --- | --- |
-| `usercache.json` | UUID と名前の対応 |
-| `<world>/stats/<UUID>.json` | 通算プレイ時間、死亡数、採掘数、クラフト数、進捗数 |
-| `<world>/advancements/<UUID>.json` | 進捗の達成日時。**初参加日時の推定**と初回到達に使う |
-| `<world>/playerdata/<UUID>.dat` | ファイル更新時刻を最終ログインの近似として使う |
-
-復元した初参加とマイルストーンには `source: "backfill"` が付きます。`live` で記録済みの値は上書きしません。
-
-**遡及値は推定です。** とくに次の点に注意してください。
-
-- 進捗ファイルから推定した初参加日時は、実際の初参加より**遅く**なることがあります（何も進捗を取らずに辞めた人は復元できません）
-- `playerdata` の更新時刻は、サーバー側の操作でも変わることがあります
-
-遡及は `insight.db` の `meta` にフラグを残し、二度目以降は実行しません。やり直すときは `/insight backfill --force` を使います。
-
 ## 保持期間
 
 生ログは既定で **365日** 保持し、それより古い明細は日次集計（`daily_rollup`）へ畳んでから削除します。畳んだあとも `daily_activity` / `players` / `milestones` は残るため、**コホート分析は過去に遡って成立し続けます**。
@@ -180,16 +160,10 @@ DB内容への書き込み・journal mode変更・チェックポイントは行
 指定した週のJSONを書き出します。引数なしなら先週。週は `2026-W35` の形式です。
 
 ```text
-/insight backfill [--force]
-```
-
-導入前データを遡って復元します。`--force` で再実行します。
-
-```text
 /insight status
 ```
 
-収集件数、接続中セッション数、遡及の実行状況を表示します。
+収集件数、接続中セッション数、エクスポート済みの週を表示します。
 
 ```text
 /insight sources
@@ -233,9 +207,6 @@ export:
 retention:
   enabled: true
   detail-days: 365              # 明細を残す日数
-backfill:
-  enabled: true
-  use-vanilla-stats: true
 sources: {}                     # ソースIDごとに false で無効化
 residents:
   exclude-uuids: []             # 住民の数に入れないUUID（運営など）
