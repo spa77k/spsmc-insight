@@ -42,7 +42,7 @@ public class SourceRegistry {
 
     public void discover(File pluginsFolder) {
         register(() -> new SpaCoinSource(pluginsFolder));
-        register(() -> new EcoLifeHomesSource(pluginsFolder));
+        register(() -> new TravelHomesSource(pluginsFolder));
         register(() -> new McLevelSource(pluginsFolder));
         register(() -> new MCAuthSource(pluginsFolder));
         register(() -> new ContractBoardSource(pluginsFolder));

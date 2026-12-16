@@ -7,18 +7,19 @@ import java.io.File;
 import java.util.UUID;
 
 /**
- * EcoLifeAssist の plugins/EcoLifeAssist/homes.yml を読む。形式は players.&lt;UUID&gt;.homes.&lt;名前&gt;。ホーム数を取る。
+ * SpaTravel の plugins/SpaTravel/homes.yml を読む。形式は players.&lt;UUID&gt;.homes.&lt;名前&gt;。ホーム数を取る。
  */
-public class EcoLifeHomesSource implements SourceAdapter {
+public class TravelHomesSource implements SourceAdapter {
 
     private final File homesFile;
 
-    public EcoLifeHomesSource(File pluginsFolder) {
-        this.homesFile = new File(new File(pluginsFolder, "EcoLifeAssist"), "homes.yml");
+    public TravelHomesSource(File pluginsFolder) {
+        this.homesFile = new File(new File(pluginsFolder, "SpaTravel"), "homes.yml");
     }
 
     @Override
     public String id() {
+        // IDは設定の sources と記録のキーに使っているので ecolife のままにする。
         return "ecolife";
     }
 

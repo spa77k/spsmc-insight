@@ -105,7 +105,7 @@ Paper API は `provided` です。SQLite ドライバ（`sqlite-jdbc`）だけ�
 | ソース | 取得元 | 取るもの |
 | --- | --- | --- |
 | `spacoin` | `plugins/SpaCoin/userdata/<UUID>.yml` | 所持金・最後の名前 |
-| `ecolife` | `plugins/EcoLifeAssist/homes.yml` | ホーム数 |
+| `ecolife` | `plugins/SpaTravel/homes.yml` | ホーム数 |
 | `mclevel` | `plugins/McLevel/data.yml` | レベル、アクティブ秒 |
 | `mcauth` | `plugins/MCAuth/mcauth.db` | Discord 連携の有無とID |
 | `contractboard` | `plugins/ContractBoard/irai.db` | 依頼の投稿数・受注数と初回時刻 |

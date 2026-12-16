@@ -33,11 +33,11 @@ class PlayerFileSourcesTest {
         assertFalse(new SpaCoinSource(folder.toFile()).probe().usable());
     }
 
-    @Test void countsHomesFromEcoLifeAssist() throws Exception {
-        Path dir = Files.createDirectories(folder.resolve("EcoLifeAssist"));
+    @Test void countsHomesFromSpaTravel() throws Exception {
+        Path dir = Files.createDirectories(folder.resolve("SpaTravel"));
         Files.writeString(dir.resolve("homes.yml"), "players:\n  " + A + ":\n    name: a\n    homes:\n"
                 + "      home:\n        world-name: build\n      mine:\n        world-name: resource\n");
-        Map<String, Object> values = collect(new EcoLifeHomesSource(folder.toFile()), List.of(A, B));
+        Map<String, Object> values = collect(new TravelHomesSource(folder.toFile()), List.of(A, B));
         assertEquals(2, values.get(A + ":homes"));
         assertEquals(0, values.get(B + ":homes"));
     }
