@@ -25,10 +25,10 @@ class AutomationExportTest {
 
     @Test void exportsWeekRowsAndRepeatNames() throws Exception {
         File plugins = folder.resolve("plugins").toFile();
-        File eco = new File(plugins, "AutomationWatch");
+        File eco = new File(plugins, "EcoLifeGuard");
         assertTrue(eco.mkdirs());
-        // AutomationWatch の AutomationStore と同じ表
-        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + new File(eco, "automation.db"));
+        // EcoLifeGuard の GuardStore と同じ表
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + new File(eco, "guard.db"));
              Statement s = c.createStatement()) {
             s.execute("CREATE TABLE detections (id INTEGER PRIMARY KEY AUTOINCREMENT,"
                     + " world TEXT NOT NULL, chunk_x INTEGER NOT NULL, chunk_z INTEGER NOT NULL,"
