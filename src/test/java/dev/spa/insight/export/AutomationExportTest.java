@@ -58,4 +58,32 @@ class AutomationExportTest {
         assertTrue(lines.get(0).contains("\"placer\":\"alice\""), lines.get(0));
         assertTrue(lines.get(1).contains("\"placer\":null") && lines.get(1).contains("\"mob_death\":12"), lines.get(1));
     }
+
+    @Test void readsGuardDatabaseUnderPathWithUriCharacters() throws Exception {
+        // 生のJDBC URLでは # や ? や % が接続オプションと誤認される。
+        File plugins = folder.resolve("srv #1 ?100%").resolve("plugins").toFile();
+        File eco = new File(plugins, "EcoLifeGuard");
+        assertTrue(eco.mkdirs());
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + new File(eco, "guard.db").toURI().toASCIIString());
+             Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE detections (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + " world TEXT NOT NULL, chunk_x INTEGER NOT NULL, chunk_z INTEGER NOT NULL,"
+                    + " x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL,"
+                    + " owner TEXT NOT NULL, placer TEXT NOT NULL, placed_at INTEGER NOT NULL, map_url TEXT NOT NULL,"
+                    + " transfer INTEGER NOT NULL, pickup INTEGER NOT NULL, piston INTEGER NOT NULL,"
+                    + " dispense INTEGER NOT NULL, mob_death INTEGER NOT NULL,"
+                    + " detected_at INTEGER NOT NULL, content TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0,"
+                    + " UNIQUE(world, chunk_x, chunk_z))");
+            s.execute("INSERT INTO detections VALUES (1,'build',1,1,20,64,20,'alice','alice',0,'',"
+                    + "30,0,0,0,0,1000,'x',1)");
+        }
+        File out = folder.resolve("out2").toFile();
+        assertTrue(out.mkdirs());
+
+        Map<String, Object> summary = AutomationExport.write(plugins, out, 0, 5000);
+
+        assertEquals(true, summary.get("available"), String.valueOf(summary.get("reason")));
+        assertEquals(1, summary.get("detections_this_week"));
+        assertEquals(1, Files.readAllLines(new File(out, "automation.jsonl").toPath()).size());
+    }
 }

@@ -20,13 +20,20 @@ import java.util.Locale;
 public class ChatListener implements Listener {
 
     private final SessionTracker tracker;
+    private final boolean chat;
+    private final boolean commands;
 
-    public ChatListener(SessionTracker tracker) {
+    public ChatListener(SessionTracker tracker, boolean chat, boolean commands) {
         this.tracker = tracker;
+        this.chat = chat;
+        this.commands = commands;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
+        if (!chat) {
+            return;
+        }
         Player player = event.getPlayer();
         LiveSession session = tracker.session(player);
         if (session == null) {
@@ -34,7 +41,7 @@ public class ChatListener implements Listener {
         }
         long now = System.currentTimeMillis();
         String plain = PlainTextComponentSerializer.plainText().serialize(event.message());
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.CHAT_MESSAGES);
         session.add(Metrics.CHAT_CHARACTERS, plain.length());
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_CHAT, now, "live");
@@ -42,13 +49,16 @@ public class ChatListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
+        if (!commands) {
+            return;
+        }
         Player player = event.getPlayer();
         LiveSession session = tracker.session(player);
         if (session == null) {
             return;
         }
         long now = System.currentTimeMillis();
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.COMMANDS_USED);
         session.addBreakdown(Metrics.ACTION_COMMAND, commandName(event.getMessage()), 1L);
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_COMMAND, now, "live");

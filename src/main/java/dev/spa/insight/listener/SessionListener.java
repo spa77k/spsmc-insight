@@ -63,7 +63,7 @@ public class SessionListener implements Listener {
         String world = player.getWorld().getName();
         session.switchWorld(world, now);
         session.increment(Metrics.WORLD_CHANGES);
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
 
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_WORLD_CHANGE, now, "live", world);
         World.Environment environment = player.getWorld().getEnvironment();

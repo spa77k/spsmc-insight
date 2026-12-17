@@ -19,13 +19,20 @@ import org.bukkit.event.player.PlayerInteractEvent;
 public class BlockListener implements Listener {
 
     private final SessionTracker tracker;
+    private final boolean blocks;
+    private final boolean interactions;
 
-    public BlockListener(SessionTracker tracker) {
+    public BlockListener(SessionTracker tracker, boolean blocks, boolean interactions) {
         this.tracker = tracker;
+        this.blocks = blocks;
+        this.interactions = interactions;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
+        if (!blocks) {
+            return;
+        }
         Player player = event.getPlayer();
         LiveSession session = tracker.session(player);
         if (session == null) {
@@ -33,7 +40,7 @@ public class BlockListener implements Listener {
         }
         long now = System.currentTimeMillis();
         Material material = event.getBlock().getType();
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.BLOCKS_BROKEN);
         session.addBreakdown(Metrics.ACTION_BREAK, material.name(), 1L);
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_BLOCK_BREAK, now, "live", material.name());
@@ -45,6 +52,9 @@ public class BlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
+        if (!blocks) {
+            return;
+        }
         Player player = event.getPlayer();
         LiveSession session = tracker.session(player);
         if (session == null) {
@@ -52,7 +62,7 @@ public class BlockListener implements Listener {
         }
         long now = System.currentTimeMillis();
         Material material = event.getBlock().getType();
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.BLOCKS_PLACED);
         session.addBreakdown(Metrics.ACTION_PLACE, material.name(), 1L);
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_BLOCK_PLACE, now, "live", material.name());
@@ -60,13 +70,16 @@ public class BlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
+        if (!interactions) {
+            return;
+        }
         Player player = event.getPlayer();
         LiveSession session = tracker.session(player);
         if (session == null) {
             return;
         }
         long now = System.currentTimeMillis();
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.INTERACTIONS);
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_INTERACT, now, "live");
     }

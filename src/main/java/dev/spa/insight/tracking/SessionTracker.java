@@ -141,26 +141,39 @@ public class SessionTracker {
      */
     public void flushAll() {
         long now = System.currentTimeMillis();
-        writer.execute(() -> {
-            for (LiveSession session : live.values()) {
-                if (session.sessionId() < 0) {
-                    continue;
-                }
-                try {
-                    sessionStore.flush(session, now);
-                } catch (SQLException e) {
-                    logger.warning("セッションのフラッシュに失敗しました (" + session.name() + "): " + e.getMessage());
-                }
-            }
-        });
+        writer.execute(() -> flushAllNow(now));
     }
 
     /**
-     * 停止時の同期フラッシュ。書き込みスレッドを待たずにこのスレッドで閉じる。
+     * 書き込みスレッド上から呼ぶ同期フラッシュ。
+     */
+    public void flushAllNow() {
+        flushAllNow(System.currentTimeMillis());
+    }
+
+    private void flushAllNow(long now) {
+        for (LiveSession session : live.values()) {
+            if (session.sessionId() < 0) {
+                continue;
+            }
+            try {
+                sessionStore.flush(session, now);
+            } catch (SQLException e) {
+                logger.warning("セッションのフラッシュに失敗しました (" + session.name() + "): " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * 停止時の同期フラッシュ。書き込みスレッドの待ち行列の最後で呼ぶ。
+     * 接続の記録がまだ済んでいない（行の無い）セッションは、合計にも足さない。
      */
     public void flushAndCloseAll(String reason) {
         long now = System.currentTimeMillis();
         for (LiveSession session : live.values()) {
+            if (session.sessionId() < 0) {
+                continue;
+            }
             try {
                 sessionStore.finish(session, now, reason);
                 playerStore.addTotals(session.uuid(), now - session.joinAt(), session.activeMillis(), now);

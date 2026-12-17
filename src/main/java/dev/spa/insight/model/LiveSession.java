@@ -146,17 +146,26 @@ public class LiveSession {
         return activeMillis.get();
     }
 
-    public long takeActiveDelta() {
-        long total = activeMillis.get();
-        return total - flushedActiveMillis.getAndSet(total);
+    /**
+     * 書き出し済みとの差分。書き込みが成功してから {@link #markFlushed} で確定させる。
+     */
+    public long pendingActiveDelta(long activeTotal) {
+        return activeTotal - flushedActiveMillis.get();
     }
 
     /**
      * 前回のフラッシュからの実時間。日別の滞在時間はこちらで積む。
      */
-    public long takeDurationDelta(long now) {
-        long total = now - joinAt;
-        return total - flushedDurationMillis.getAndSet(total);
+    public long pendingDurationDelta(long now) {
+        return (now - joinAt) - flushedDurationMillis.get();
+    }
+
+    /**
+     * 書き込みが成功した時点の合計を、書き出し済みとして記録する。失敗したときは呼ばず、次回に差分を持ち越す。
+     */
+    public void markFlushed(long activeTotal, long now) {
+        flushedActiveMillis.set(activeTotal);
+        flushedDurationMillis.set(now - joinAt);
     }
 
     public void switchWorld(String world, long now) {

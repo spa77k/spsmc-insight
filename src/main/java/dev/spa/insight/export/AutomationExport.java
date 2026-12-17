@@ -1,12 +1,12 @@
 package dev.spa.insight.export;
 
+import dev.spa.insight.source.SqliteReader;
 import dev.spa.insight.util.Json;
 import dev.spa.insight.util.TimeUtil;
 
 import java.io.File;
 import java.io.IOException;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -36,8 +36,7 @@ public final class AutomationExport {
         }
         File file = new File(directory, "automation.jsonl");
         int week = 0;
-        try (Connection connection = DriverManager.getConnection(
-                "jdbc:sqlite:file:" + database.getAbsolutePath() + "?mode=ro");
+        try (Connection connection = SqliteReader.openReadOnly(database);
              JsonLines out = new JsonLines(file)) {
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT detected_at, world, chunk_x, chunk_z, x, y, z, owner, placer, placed_at, map_url,"

@@ -59,13 +59,15 @@ public class SessionStore {
             return;
         }
         session.accumulateWorld(now);
-        long activeDelta = session.takeActiveDelta();
-        long durationDelta = session.takeDurationDelta(now);
+        // 差分は書き込みが成功してから確定させる。失敗したら次のフラッシュへ持ち越す。
+        long activeTotal = session.activeMillis();
+        long activeDelta = session.pendingActiveDelta(activeTotal);
+        long durationDelta = session.pendingDurationDelta(now);
         database.inTransaction(connection -> {
             try (PreparedStatement statement = database.prepare("""
                     UPDATE sessions SET quit_at = ?, duration_ms = ?, active_ms = ?, quit_world = ?
                     WHERE id = ?
-                    """, now, now - session.joinAt(), session.activeMillis(), session.currentWorld(), id)) {
+                    """, now, now - session.joinAt(), activeTotal, session.currentWorld(), id)) {
                 statement.executeUpdate();
             }
             writeCounters(id, session.counters());
@@ -73,6 +75,7 @@ public class SessionStore {
             writeBreakdown(id, session.breakdown());
             addDailyActivity(session.uuid(), TimeUtil.dayKey(now), 0, durationDelta, activeDelta);
         });
+        session.markFlushed(activeTotal, now);
     }
 
     public void finish(LiveSession session, long now, String reason) throws SQLException {

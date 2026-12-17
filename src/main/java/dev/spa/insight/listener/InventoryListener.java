@@ -22,13 +22,20 @@ import org.bukkit.event.player.PlayerItemConsumeEvent;
 public class InventoryListener implements Listener {
 
     private final SessionTracker tracker;
+    private final boolean inventory;
+    private final boolean crafting;
 
-    public InventoryListener(SessionTracker tracker) {
+    public InventoryListener(SessionTracker tracker, boolean inventory, boolean crafting) {
         this.tracker = tracker;
+        this.inventory = inventory;
+        this.crafting = crafting;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
+        if (!inventory) {
+            return;
+        }
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
@@ -36,12 +43,15 @@ public class InventoryListener implements Listener {
         if (session == null) {
             return;
         }
-        session.touch(System.currentTimeMillis(), Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.INVENTORY_CLICKS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
+        if (!inventory) {
+            return;
+        }
         if (!(event.getPlayer() instanceof Player player)) {
             return;
         }
@@ -65,6 +75,9 @@ public class InventoryListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onCraft(CraftItemEvent event) {
+        if (!crafting) {
+            return;
+        }
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
@@ -74,7 +87,7 @@ public class InventoryListener implements Listener {
         }
         long now = System.currentTimeMillis();
         String material = event.getRecipe().getResult().getType().name();
-        session.touch(now, Long.MAX_VALUE);
+        tracker.touch(player);
         session.increment(Metrics.ITEMS_CRAFTED);
         session.addBreakdown(Metrics.ACTION_CRAFT, material, 1L);
         tracker.milestones().record(player.getUniqueId(), Milestones.FIRST_CRAFT, now, "live", material);
@@ -82,6 +95,9 @@ public class InventoryListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
+        if (!inventory) {
+            return;
+        }
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
@@ -93,6 +109,9 @@ public class InventoryListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
+        if (!inventory) {
+            return;
+        }
         LiveSession session = tracker.session(event.getPlayer());
         if (session != null) {
             session.increment(Metrics.ITEMS_DROPPED);
@@ -102,6 +121,9 @@ public class InventoryListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
+        if (!inventory) {
+            return;
+        }
         LiveSession session = tracker.session(event.getPlayer());
         if (session != null) {
             session.increment(Metrics.ITEMS_CONSUMED);

@@ -12,7 +12,9 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -69,7 +71,7 @@ public final class ConfigSync {
             }
             if (result.changed()) {
                 Files.copy(target.toPath(), new File(target.getPath() + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
-                Files.writeString(target.toPath(), synced.text(), StandardCharsets.UTF_8);
+                writeAtomically(target.toPath(), synced.text());
                 if (!synced.preserved()) {
                     plugin.getLogger().info(resource + ": 元の書き方のままでは直せなかったため、書き出し直しました（前の内容は .bak）");
                 }
@@ -83,6 +85,25 @@ public final class ConfigSync {
         } catch (IOException | InvalidConfigurationException | RuntimeException e) {
             plugin.getLogger().warning(resource + " を既定に合わせられませんでした（そのまま使います）: " + e);
             return none;
+        }
+    }
+
+    /**
+     * 同じフォルダの一時ファイルに書いてから置き換える。書き込み途中で落ちても、元のファイルが半端な中身にならない。
+     * ファイルシステムが原子的な移動に対応しないときは、通常の置き換えに切り替える。
+     */
+    static void writeAtomically(Path target, String text) throws IOException {
+        Path directory = target.toAbsolutePath().getParent();
+        Path temp = Files.createTempFile(directory, target.getFileName().toString(), ".tmp");
+        try {
+            Files.writeString(temp, text, StandardCharsets.UTF_8);
+            try {
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 

@@ -75,7 +75,7 @@ public class ExportService {
         written.add(writeDaily(directory, weekKey));
         written.add(writePlayers(directory));
         written.add(writeMilestones(directory));
-        Map<String, Object> automation = AutomationExport.write(dataFolder.getParentFile(), directory, from, to);
+        Map<String, Object> automation = AutomationExport.write(dataFolder.getAbsoluteFile().getParentFile(), directory, from, to);
         if (automation.get("file") != null) {
             written.add(new File(directory, (String) automation.get("file")));
         }

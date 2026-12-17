@@ -2,6 +2,8 @@ package dev.spa.insight.source;
 
 import dev.spa.insight.milestone.Milestones;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
@@ -10,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * 各プラグインのAPIをリフレクションで叩く連携。
@@ -41,8 +44,14 @@ public final class PluginApiSources {
 
     /**
      * SpaGuard の土地保護。初めて自分の土地を持った時点は定着の分かれ目になりやすい。
+     * LandRegistry はメインスレッド限定のため、値はメインスレッドで写してから書き込み側へ渡す。
      */
-    public static class SpaGuard implements SourceAdapter {
+    public static class SpaGuard implements SourceAdapter, MainThreadCapture {
+
+        record Land(long area, int claims) {
+        }
+
+        private volatile Map<UUID, Land> snapshot;
 
         @Override
         public String id() {
@@ -71,21 +80,42 @@ public final class PluginApiSources {
         }
 
         @Override
-        public void collect(Sink sink) {
-            Object api = api();
+        public void capture(Collection<UUID> targets) {
+            capture(api(), targets);
+        }
+
+        void capture(Object api, Collection<UUID> targets) {
+            snapshot = null;
             if (api == null) {
                 return;
             }
-            for (UUID uuid : sink.targets()) {
+            Map<UUID, Land> lands = new HashMap<>();
+            for (UUID uuid : targets) {
                 long area = Reflect.asLong(Reflect.call(api, "totalArea", uuid), -1);
-                if (area >= 0) {
-                    sink.value(uuid, "land_area", area);
+                int claims = Reflect.call(api, "landsOf", uuid) instanceof Collection<?> list ? list.size() : -1;
+                lands.put(uuid, new Land(area, claims));
+            }
+            snapshot = Map.copyOf(lands);
+        }
+
+        @Override
+        public void collect(Sink sink) {
+            Map<UUID, Land> lands = snapshot;
+            if (lands == null) {
+                return;
+            }
+            for (UUID uuid : sink.targets()) {
+                Land land = lands.get(uuid);
+                if (land == null) {
+                    continue;
                 }
-                Object claims = Reflect.call(api, "landsOf", uuid);
-                if (claims instanceof Collection<?> list) {
-                    sink.value(uuid, "claims", list.size());
-                    if (!list.isEmpty()) {
-                        sink.milestone(uuid, Milestones.FIRST_CLAIM, sink.now(), "claims=" + list.size());
+                if (land.area() >= 0) {
+                    sink.value(uuid, "land_area", land.area());
+                }
+                if (land.claims() >= 0) {
+                    sink.value(uuid, "claims", land.claims());
+                    if (land.claims() > 0) {
+                        sink.milestone(uuid, Milestones.FIRST_CLAIM, sink.now(), "claims=" + land.claims());
                     }
                 }
             }
@@ -95,7 +125,7 @@ public final class PluginApiSources {
     /**
      * SpaShop の出店数と、初めて店を出した時点。
      */
-    public static class SpaShop implements SourceAdapter {
+    public static class SpaShop implements SourceAdapter, MainThreadCapture {
 
         private volatile Map<UUID, Integer> ownedSnapshot;
 
@@ -121,7 +151,8 @@ public final class PluginApiSources {
             return api == null ? null : Bukkit.getServicesManager().load(api);
         }
 
-        void capture() {
+        @Override
+        public void capture(Collection<UUID> targets) {
             // SpaShop の店舗一覧はメインスレッドから読む。書き込み側へは件数だけを渡す。
             ownedSnapshot = null;
             if (!(Reflect.call(service(), "shops") instanceof Collection<?> list)) {
@@ -154,8 +185,11 @@ public final class PluginApiSources {
 
     /**
      * SpaLock のチェストのロック数（ラージチェストは2つ）。チェストを守り始めたかどうかを見る。設定キーは前の Bolt のものを引き継ぐ。
+     * ownerCounts はメインスレッドで更新される HashMap のため、メインスレッドで写してから書き込み側へ渡す。
      */
-    public static class SpaLock implements SourceAdapter {
+    public static class SpaLock implements SourceAdapter, MainThreadCapture {
+
+        private volatile Map<UUID, Integer> snapshot;
 
         @Override
         public String id() {
@@ -180,13 +214,32 @@ public final class PluginApiSources {
         }
 
         @Override
+        public void capture(Collection<UUID> targets) {
+            capture(counts());
+        }
+
+        void capture(Map<?, ?> counts) {
+            snapshot = null;
+            if (counts == null) {
+                return;
+            }
+            Map<UUID, Integer> copy = new HashMap<>();
+            for (Map.Entry<?, ?> entry : counts.entrySet()) {
+                if (entry.getKey() instanceof UUID owner && entry.getValue() instanceof Integer value) {
+                    copy.put(owner, value);
+                }
+            }
+            snapshot = Map.copyOf(copy);
+        }
+
+        @Override
         public void collect(Sink sink) {
-            Map<?, ?> owned = counts();
+            Map<UUID, Integer> owned = snapshot;
             if (owned == null) {
                 return;
             }
             for (UUID uuid : sink.targets()) {
-                int count = owned.get(uuid) instanceof Integer value ? value : 0;
+                int count = owned.getOrDefault(uuid, 0);
                 sink.value(uuid, "protections", count);
                 if (count > 0) {
                     sink.milestone(uuid, Milestones.FIRST_LOCK, sink.now(), "protections=" + count);
@@ -197,8 +250,14 @@ public final class PluginApiSources {
 
     /**
      * Multiverse のワールド構成。プレイヤーごとの現在地と、サーバーのワールド一覧を残す。
+     * プレイヤーの現在地はメインスレッドで写してから書き込み側へ渡す。
      */
-    public static class Multiverse implements SourceAdapter {
+    public static class Multiverse implements SourceAdapter, MainThreadCapture {
+
+        record Place(String world, String environment) {
+        }
+
+        private volatile Map<UUID, Place> snapshot;
 
         @Override
         public String id() {
@@ -216,14 +275,37 @@ public final class PluginApiSources {
         }
 
         @Override
-        public void collect(Sink sink) {
-            for (UUID uuid : sink.targets()) {
-                org.bukkit.entity.Player player = Bukkit.getPlayer(uuid);
+        public void capture(Collection<UUID> targets) {
+            capture(targets, Bukkit::getPlayer);
+        }
+
+        void capture(Collection<UUID> targets, Function<UUID, Player> players) {
+            snapshot = null;
+            Map<UUID, Place> places = new HashMap<>();
+            for (UUID uuid : targets) {
+                Player player = players.apply(uuid);
                 if (player == null) {
                     continue;
                 }
-                sink.value(uuid, "current_world", player.getWorld().getName());
-                sink.value(uuid, "current_environment", player.getWorld().getEnvironment().name());
+                World world = player.getWorld();
+                places.put(uuid, new Place(world.getName(), world.getEnvironment().name()));
+            }
+            snapshot = Map.copyOf(places);
+        }
+
+        @Override
+        public void collect(Sink sink) {
+            Map<UUID, Place> places = snapshot;
+            if (places == null) {
+                return;
+            }
+            for (UUID uuid : sink.targets()) {
+                Place place = places.get(uuid);
+                if (place == null) {
+                    continue;
+                }
+                sink.value(uuid, "current_world", place.world());
+                sink.value(uuid, "current_environment", place.environment());
             }
         }
     }

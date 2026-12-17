@@ -178,4 +178,15 @@ class ConfigSyncTest {
     @Test void textUnchangedReturnsNull() throws Exception {
         assertNull(ConfigSync.syncText("a: 1\n", "a: 2\n").text());
     }
+
+    @Test void writeAtomicallyReplacesWithoutLeavingTempFiles(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder)
+            throws Exception {
+        java.nio.file.Path target = folder.resolve("config.yml");
+        java.nio.file.Files.writeString(target, "old: 1\n");
+        ConfigSync.writeAtomically(target, "new: 2\n");
+        assertEquals("new: 2\n", java.nio.file.Files.readString(target));
+        try (var files = java.nio.file.Files.list(folder)) {
+            assertEquals(List.of(target), files.toList());
+        }
+    }
 }

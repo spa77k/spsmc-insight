@@ -31,7 +31,6 @@ public class SourceRegistry {
     /** 取り込みは書き込みスレッド、表示はメインスレッドから読むため同期化する。 */
     private final Map<String, SourceStatus> statuses =
             Collections.synchronizedMap(new LinkedHashMap<String, SourceStatus>());
-    private final PluginApiSources.SpaShop spaShop = new PluginApiSources.SpaShop();
 
     public SourceRegistry(Database database, InsightConfig config, MilestoneRecorder milestones, Logger logger) {
         this.database = database;
@@ -49,7 +48,7 @@ public class SourceRegistry {
         register(() -> new SpaJobSource(pluginsFolder));
         register(ServiceSources.LuckPerms::new);
         register(PluginApiSources.SpaGuard::new);
-        register(() -> spaShop);
+        register(PluginApiSources.SpaShop::new);
         register(PluginApiSources.SpaLock::new);
         register(PluginApiSources.Multiverse::new);
     }
@@ -89,14 +88,23 @@ public class SourceRegistry {
         }
     }
 
-    public void captureSpaShop() {
-        if (!config.sourceEnabled(spaShop.id())) {
-            return;
-        }
-        try {
-            spaShop.capture();
-        } catch (RuntimeException | LinkageError exception) {
-            logger.warning("SpaShop の店舗一覧を取得できませんでした: " + exception);
+    /**
+     * メインスレッドでしか読めないソースの値を写す。メインスレッドから、{@link #collectAll} を積む前に呼ぶこと。
+     */
+    public void captureMainThread(Collection<UUID> targets) {
+        for (SourceAdapter adapter : adapters) {
+            if (!(adapter instanceof MainThreadCapture capture)) {
+                continue;
+            }
+            SourceStatus status = statuses.get(adapter.id());
+            if (status == null || (!status.usable() && !status.retryable())) {
+                continue;
+            }
+            try {
+                capture.capture(List.copyOf(targets));
+            } catch (RuntimeException | LinkageError exception) {
+                logger.warning("連携ソースの値をメインスレッドで写せませんでした (" + adapter.id() + "): " + exception);
+            }
         }
     }
 

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
@@ -99,9 +100,21 @@ public class InsightPlugin extends JavaPlugin {
         getLogger().info("SPSMCInsight を有効化しました。連携ソース: " + sources.statuses().size() + "件");
     }
 
+    /**
+     * 止める順: 定期処理を止める → 書き込みスレッドの待ち行列の最後でセッションを閉じる → スレッドを止める → DBを閉じる。
+     * 閉じる処理を待ち行列に積むので、先に積まれた接続・フラッシュの書き込みと競合しない。
+     */
     @Override
     public void onDisable() {
+        getServer().getScheduler().cancelTasks(this);
         if (writer != null) {
+            if (tracker != null) {
+                try {
+                    writer.execute(() -> tracker.flushAndCloseAll("server_stop"));
+                } catch (RejectedExecutionException e) {
+                    tracker.flushAndCloseAll("server_stop");
+                }
+            }
             writer.shutdown();
             try {
                 if (!writer.awaitTermination(15, TimeUnit.SECONDS)) {
@@ -110,8 +123,7 @@ public class InsightPlugin extends JavaPlugin {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-        }
-        if (tracker != null) {
+        } else if (tracker != null) {
             tracker.flushAndCloseAll("server_stop");
         }
         if (database != null) {
@@ -125,16 +137,20 @@ public class InsightPlugin extends JavaPlugin {
     private void registerListeners() {
         register("session", () -> new SessionListener(tracker));
         if (insightConfig.tracking("blocks") || insightConfig.tracking("interactions")) {
-            register("block", () -> new BlockListener(tracker));
+            register("block", () -> new BlockListener(tracker, insightConfig.tracking("blocks"),
+                    insightConfig.tracking("interactions")));
         }
         if (insightConfig.tracking("combat") || insightConfig.tracking("deaths")) {
-            register("combat", () -> new CombatListener(tracker));
+            register("combat", () -> new CombatListener(tracker, insightConfig.tracking("combat"),
+                    insightConfig.tracking("deaths")));
         }
         if (insightConfig.tracking("chat") || insightConfig.tracking("commands")) {
-            register("chat", () -> new ChatListener(tracker));
+            register("chat", () -> new ChatListener(tracker, insightConfig.tracking("chat"),
+                    insightConfig.tracking("commands")));
         }
         if (insightConfig.tracking("inventory") || insightConfig.tracking("crafting")) {
-            register("inventory", () -> new InventoryListener(tracker));
+            register("inventory", () -> new InventoryListener(tracker, insightConfig.tracking("inventory"),
+                    insightConfig.tracking("crafting")));
         }
         if (insightConfig.tracking("movement")) {
             register("movement", () -> new MovementListener(tracker, insightConfig.activeTimeoutMillis()));
@@ -195,7 +211,8 @@ public class InsightPlugin extends JavaPlugin {
         if (targets.isEmpty()) {
             return;
         }
-        sources.captureSpaShop();
+        // メインスレッド限定の相手は、ここで不変の写しを作ってから書き込みスレッドへ渡す。
+        sources.captureMainThread(targets);
         writer.execute(() -> sources.collectAll(targets));
     }
 
@@ -211,12 +228,12 @@ public class InsightPlugin extends JavaPlugin {
         if (now < boundary.toInstant().toEpochMilli()) {
             return;
         }
-        tracker.flushAll();
-        // 実行済みかどうかの判定もDBを読むため、書き込みスレッド上で行う。
+        // 実行済みかどうかの判定もDBを読むため、書き込みスレッド上で行う。出力するときだけ先にフラッシュする。
         writer.execute(() -> {
             if (target.equals(database.getMeta(LAST_EXPORT_KEY, ""))) {
                 return;
             }
+            tracker.flushAllNow();
             try {
                 exportService.export(target);
                 database.setMeta(LAST_EXPORT_KEY, target);

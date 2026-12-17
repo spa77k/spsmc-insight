@@ -18,13 +18,20 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 public class CombatListener implements Listener {
 
     private final SessionTracker tracker;
+    private final boolean combat;
+    private final boolean deaths;
 
-    public CombatListener(SessionTracker tracker) {
+    public CombatListener(SessionTracker tracker, boolean combat, boolean deaths) {
         this.tracker = tracker;
+        this.combat = combat;
+        this.deaths = deaths;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) {
+        if (!deaths) {
+            return;
+        }
         Player player = event.getEntity();
         LiveSession session = tracker.session(player);
         if (session == null) {
@@ -41,6 +48,9 @@ public class CombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onEntityDeath(EntityDeathEvent event) {
+        if (!combat) {
+            return;
+        }
         Player killer = event.getEntity().getKiller();
         if (killer == null) {
             return;
@@ -63,6 +73,9 @@ public class CombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
+        if (!combat) {
+            return;
+        }
         if (event.getEntity() instanceof Player victim) {
             LiveSession session = tracker.session(victim);
             if (session != null) {

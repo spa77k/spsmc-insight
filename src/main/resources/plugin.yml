@@ -13,6 +13,10 @@ softdepend:
   - SpaLock
   - Multiverse-Core
   - MCAuth
+  - SpaJob
+  - SpaCoin
+  - EcoLifeAssist
+  - SpaTravel
 commands:
   insight:
     description: 分析データの出力と状態確認
