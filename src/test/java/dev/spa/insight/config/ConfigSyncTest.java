@@ -115,6 +115,7 @@ class ConfigSyncTest {
     @Test void noChangeWhenAligned() throws Exception {
         YamlConfiguration current = yaml("a: 1\nb:\n  c: [x, y]\n");
         assertFalse(ConfigSync.sync(current, yaml("a: 2\nb:\n  c: []\n")).changed());
+        assertNull(ConfigSync.syncText("a: 1\n", "a: 2\n").text());
     }
 
     @Test void textKeepsLayoutAndComments() throws Exception {
@@ -173,10 +174,6 @@ class ConfigSyncTest {
         assertTrue(synced.preserved());
         assertEquals(List.of("add"), synced.result().added());
         assertTrue(synced.text().contains("  line: not a key"), synced.text());
-    }
-
-    @Test void textUnchangedReturnsNull() throws Exception {
-        assertNull(ConfigSync.syncText("a: 1\n", "a: 2\n").text());
     }
 
     @Test void writeAtomicallyReplacesWithoutLeavingTempFiles(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder)

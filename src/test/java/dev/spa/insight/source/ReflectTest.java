@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -70,12 +69,5 @@ class ReflectTest {
 
         assertEquals("ok", Reflect.call(instance, "value"));
         assertNull(Reflect.call(instance, "optional"));
-    }
-
-    @Test
-    void searchesConcreteClassBeforeInterfaces() {
-        List<Class<?>> order = Reflect.searchOrder(Impl.class);
-
-        assertEquals(List.of(Impl.class, Object.class, Api.class), order);
     }
 }

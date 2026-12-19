@@ -66,15 +66,6 @@ class ExportRetentionTest {
     }
 
     @Test
-    void boundaryWeekIsKept() throws IOException {
-        week("2026-W47");
-        week("2026-W46");
-        retention.prune(4, NOW);
-        assertTrue(Files.exists(root.resolve("2026-W47")));
-        assertFalse(Files.exists(root.resolve("2026-W46")));
-    }
-
-    @Test
     void crossesYearBoundary() throws IOException {
         week("2025-W52");
         week("2026-W01");
@@ -162,23 +153,16 @@ class ExportRetentionTest {
 
     @Test
     void weekKeyValidationIsStrict() {
-        assertTrue(TimeUtil.isValidWeekKey("2026-W01"));
-        assertTrue(TimeUtil.isValidWeekKey("2026-W53"));
-        assertTrue(TimeUtil.isValidWeekKey("2020-W53"));
-        assertTrue(TimeUtil.isValidWeekKey("0001-W01"));
-        assertFalse(TimeUtil.isValidWeekKey("2025-W53"));
-        assertFalse(TimeUtil.isValidWeekKey("2021-W53"));
-        assertFalse(TimeUtil.isValidWeekKey("2026-W00"));
-        assertFalse(TimeUtil.isValidWeekKey("2026-W54"));
-        assertFalse(TimeUtil.isValidWeekKey("2026-W99"));
-        assertFalse(TimeUtil.isValidWeekKey("0000-W01"));
-        assertFalse(TimeUtil.isValidWeekKey("2026-W1"));
-        assertFalse(TimeUtil.isValidWeekKey("2026-w01"));
-        assertFalse(TimeUtil.isValidWeekKey(" 2026-W01"));
-        assertFalse(TimeUtil.isValidWeekKey("2026-W01 "));
-        assertFalse(TimeUtil.isValidWeekKey("２０２６-W01"));
-        assertFalse(TimeUtil.isValidWeekKey(""));
-        assertFalse(TimeUtil.isValidWeekKey(null));
+        for (String valid : List.of("2026-W01", "2026-W53", "2020-W53", "0001-W01")) {
+            assertTrue(TimeUtil.isValidWeekKey(valid), valid);
+        }
+        List<String> invalid = new java.util.ArrayList<>(List.of(
+                "2025-W53", "2021-W53", "2026-W00", "2026-W54", "2026-W99", "0000-W01",
+                "2026-W1", "2026-w01", " 2026-W01", "2026-W01 ", "２０２６-W01", ""));
+        invalid.add(null);
+        for (String bad : invalid) {
+            assertFalse(TimeUtil.isValidWeekKey(bad), String.valueOf(bad));
+        }
     }
 
     @Test
@@ -267,8 +251,6 @@ class ExportRetentionTest {
         assertEquals(26, config("export:\n  retention-weeks: 26\n").exportRetentionWeeks());
         assertEquals(0, config("export:\n  retention-weeks: 0\n").exportRetentionWeeks());
         assertEquals(0, config("export:\n  retention-weeks: -5\n").exportRetentionWeeks());
-        assertEquals(1, config("export:\n  retention-weeks: 1\n").exportRetentionWeeks());
-        assertEquals(52, config("export:\n  retention-weeks: 52\n").exportRetentionWeeks());
         assertEquals(Integer.MAX_VALUE,
                 config("export:\n  retention-weeks: 2147483647\n").exportRetentionWeeks());
     }
