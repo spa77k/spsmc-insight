@@ -98,6 +98,16 @@ public class ExportService {
         return new ExportResult(weekKey, directory, written.size(), bytes, warnings);
     }
 
+    /**
+     * 保持週数を超えた週フォルダを消す。失敗してもログに残すだけで、例外は出さない。
+     * 出力と同時に走らないよう、書き込みスレッドから呼ぶ。
+     */
+    public ExportRetention.Result pruneOldExports() {
+        int keepWeeks = config.exportRetentionWeeks();
+        return new ExportRetention(dataFolder.toPath(), config.exportDirectory(), logger)
+                .prune(keepWeeks, System.currentTimeMillis());
+    }
+
     private File writeSessions(File directory, long from, long to, Map<String, Object> totals,
                                Map<String, Long> materialTotals, Map<String, Long> commandTotals,
                                Set<String> activePlayers, Set<String> newPlayers) throws SQLException, IOException {

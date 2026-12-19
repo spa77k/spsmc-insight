@@ -9,6 +9,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.IsoFields;
+import java.util.regex.Pattern;
 
 /**
  * 週と日の区切りを一箇所に閉じ込める。区切りはJSTの月曜0時（ISO週）で固定する。
@@ -18,6 +19,7 @@ public final class TimeUtil {
     public static final ZoneId ZONE = ZoneId.of("Asia/Tokyo");
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final Pattern WEEK_KEY = Pattern.compile("\\d{4}-W\\d{2}");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
 
     private TimeUtil() {
@@ -44,6 +46,26 @@ public final class TimeUtil {
                 .with(IsoFields.WEEK_BASED_YEAR, year)
                 .with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, week)
                 .with(DayOfWeek.MONDAY);
+    }
+
+    /**
+     * 実在する ISO 週のキー（YYYY-Www）か。年は1以上、週は1〜53で、
+     * 52週しかない年の W53 のように日付が繰り上がるものは除く。
+     */
+    public static boolean isValidWeekKey(String weekKey) {
+        if (weekKey == null || !WEEK_KEY.matcher(weekKey).matches()) {
+            return false;
+        }
+        int year = Integer.parseInt(weekKey.substring(0, 4));
+        int week = Integer.parseInt(weekKey.substring(6));
+        if (year < 1 || week < 1 || week > 53) {
+            return false;
+        }
+        try {
+            return weekKey(weekStartDate(weekKey)).equals(weekKey);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     public static long weekStartMillis(String weekKey) {

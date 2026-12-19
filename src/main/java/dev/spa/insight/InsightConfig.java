@@ -44,6 +44,11 @@ public class InsightConfig {
         return Math.max(1L, config.getLong("export.file-size-warn-mb")) * 1024L * 1024L;
     }
 
+    /** 週次エクスポートを残す週数。0以下は削除しない。 */
+    public int exportRetentionWeeks() {
+        return Math.max(0, config.getInt("export.retention-weeks"));
+    }
+
     public boolean retentionEnabled() {
         return config.getBoolean("retention.enabled");
     }

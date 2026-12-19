@@ -1,6 +1,7 @@
 package dev.spa.insight.command;
 
 import dev.spa.insight.InsightConfig;
+import dev.spa.insight.export.ExportRetention;
 import dev.spa.insight.export.ExportService;
 import dev.spa.insight.source.SourceStatus;
 import dev.spa.insight.source.SourceRegistry;
@@ -55,6 +56,7 @@ public class InsightCommand implements CommandExecutor, TabCompleter {
             case "sources" -> handleSources(sender);
             case "flush" -> handleFlush(sender);
             case "compress" -> handleCompress(sender);
+            case "prune" -> handlePrune(sender);
             default -> sendHelp(sender);
         }
         return true;
@@ -66,6 +68,7 @@ public class InsightCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("/insight sources - 連携プラグインの状態を表示する");
         sender.sendMessage("/insight flush - メモリ上のカウンタを今すぐ保存する");
         sender.sendMessage("/insight compress - 保持期間を超えた明細を日次へ畳む");
+        sender.sendMessage("/insight prune - 保持週数を超えた週次エクスポートを削除する");
     }
 
     private void handleExport(CommandSender sender, String[] args) {
@@ -107,8 +110,10 @@ public class InsightCommand implements CommandExecutor, TabCompleter {
             reply(sender, "接続中セッション: " + tracker.live().size());
             reply(sender, "players=" + players + " sessions=" + sessions + " counters=" + counters);
             reply(sender, "milestones=" + milestones + " daily_activity=" + days + " snapshots=" + snapshots);
+            int keepWeeks = config.exportRetentionWeeks();
             reply(sender, "エクスポート済みの週: " + exports + " / 出力先: "
-                    + plugin.getDataFolder().getName() + "/" + config.exportDirectory());
+                    + plugin.getDataFolder().getName() + "/" + config.exportDirectory()
+                    + " / 保持週数: " + (keepWeeks > 0 ? keepWeeks : "無期限"));
         });
     }
 
@@ -137,6 +142,21 @@ public class InsightCommand implements CommandExecutor, TabCompleter {
         });
     }
 
+    private void handlePrune(CommandSender sender) {
+        if (config.exportRetentionWeeks() <= 0) {
+            sender.sendMessage("export.retention-weeks が 0 以下のため、エクスポートは削除しません。");
+            return;
+        }
+        writer.execute(() -> {
+            ExportRetention.Result result = exportService.pruneOldExports();
+            reply(sender, "古いエクスポートを削除しました: " + result.removedWeeks().size() + "週 約"
+                    + result.freedBytes() / 1024 / 1024 + "MB");
+            if (!result.failedWeeks().isEmpty()) {
+                reply(sender, "削除できなかった週: " + result.failedWeeks());
+            }
+        });
+    }
+
     /**
      * DB作業は書き込みスレッドで行うため、返信はメインスレッドへ戻す。
      */
@@ -147,7 +167,7 @@ public class InsightCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            return List.of("export", "status", "sources", "flush", "compress");
+            return List.of("export", "status", "sources", "flush", "compress", "prune");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("export")) {
             List<String> weeks = new ArrayList<>();

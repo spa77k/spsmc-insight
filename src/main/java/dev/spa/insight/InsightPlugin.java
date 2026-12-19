@@ -192,6 +192,11 @@ public class InsightPlugin extends JavaPlugin {
             getServer().getScheduler().runTaskTimerAsynchronously(this, this::maybeExport, 20L * 120L, 20L * 300L);
         }
 
+        if (insightConfig.exportRetentionWeeks() > 0) {
+            getServer().getScheduler().runTaskTimerAsynchronously(this, () -> writer.execute(exportService::pruneOldExports),
+                    20L * 660L, 20L * 60L * 60L * 24L);
+        }
+
         if (insightConfig.retentionEnabled()) {
             getServer().getScheduler().runTaskTimerAsynchronously(this, () -> writer.execute(() -> {
                 try {
@@ -239,7 +244,9 @@ public class InsightPlugin extends JavaPlugin {
                 database.setMeta(LAST_EXPORT_KEY, target);
             } catch (Exception e) {
                 getLogger().warning("週次エクスポートに失敗しました (" + target + "): " + e.getMessage());
+                return;
             }
+            exportService.pruneOldExports();
         });
     }
 }
