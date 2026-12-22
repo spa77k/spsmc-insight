@@ -15,7 +15,7 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <paper-api.version>26.2.build.135-stable</paper-api.version>
+        <paper-api.version>26.3.build.277-stable</paper-api.version>
         <sqlite-jdbc.version>3.45.1.0</sqlite-jdbc.version>
         <log4j.version>2.25.5</log4j.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
