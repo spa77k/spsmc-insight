@@ -15,27 +15,15 @@ import java.util.Map;
  */
 public class JsonLines implements Closeable {
 
-    private final File file;
     private final BufferedWriter writer;
-    private long lines;
 
     public JsonLines(File file) throws IOException {
-        this.file = file;
         this.writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8);
     }
 
     public void write(Map<String, Object> row) throws IOException {
         writer.write(Json.write(row));
         writer.newLine();
-        lines++;
-    }
-
-    public long lines() {
-        return lines;
-    }
-
-    public File file() {
-        return file;
     }
 
     @Override

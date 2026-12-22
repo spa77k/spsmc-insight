@@ -92,14 +92,4 @@ public final class SqliteReader {
         }
         return false;
     }
-
-    public static List<String> columns(Connection connection, String table) throws SQLException {
-        List<String> names = new ArrayList<>();
-        try (ResultSet result = connection.getMetaData().getColumns(null, null, table, "%")) {
-            while (result.next()) {
-                names.add(result.getString("COLUMN_NAME"));
-            }
-        }
-        return names;
-    }
 }

@@ -1,6 +1,5 @@
 package dev.spa.insight.source;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -26,44 +25,11 @@ public final class Reflect {
         }
     }
 
-    public static Object staticField(Class<?> type, String name) {
-        if (type == null) {
-            return null;
-        }
-        try {
-            Field field = type.getField(name);
-            field.setAccessible(true);
-            return field.get(null);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
     public static Object call(Object target, String method, Object... arguments) {
         if (target == null) {
             return null;
         }
         return callOn(target.getClass(), target, method, arguments);
-    }
-
-    public static Object callStatic(Class<?> type, String method, Object... arguments) {
-        return callOn(type, null, method, arguments);
-    }
-
-    public static Object field(Object target, String name) {
-        if (target == null) {
-            return null;
-        }
-        for (Class<?> current = target.getClass(); current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(target);
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                // 親クラスを続けて探す。
-            }
-        }
-        return null;
     }
 
     private static Object callOn(Class<?> type, Object target, String method, Object... arguments) {

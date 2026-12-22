@@ -26,10 +26,6 @@ public record SourceStatus(String id, String status, String detail, boolean retr
         return new SourceStatus(id, DISABLED, "config.ymlで無効化されています");
     }
 
-    public static SourceStatus error(String id, String detail) {
-        return new SourceStatus(id, ERROR, detail);
-    }
-
     public static SourceStatus error(String id, Throwable error) {
         return new SourceStatus(id, ERROR, String.valueOf(error), SqliteReader.isTransientLock(error));
     }

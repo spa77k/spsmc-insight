@@ -3,7 +3,6 @@ package dev.spa.insight.util;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -98,38 +97,5 @@ public final class TimeUtil {
 
     public static String stamp(long epochMillis) {
         return at(epochMillis).format(STAMP);
-    }
-
-    /**
-     * 進捗ファイルなどに現れる "yyyy-MM-dd HH:mm:ss Z" 形式を読む。
-     * 解釈できない場合は 0 を返し、呼び出し側で欠測として扱う。
-     */
-    public static long parseLooseTimestamp(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return 0L;
-        }
-        String text = raw.trim();
-        try {
-            return Instant.parse(text).toEpochMilli();
-        } catch (RuntimeException ignored) {
-            // ISO形式ではないので下の書式を試す。
-        }
-        String[] patterns = {
-                "yyyy-MM-dd HH:mm:ss Z",
-                "yyyy-MM-dd HH:mm:ss XXX",
-                "yyyy-MM-dd HH:mm:ss"
-        };
-        for (String pattern : patterns) {
-            try {
-                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
-                if (pattern.endsWith("Z") || pattern.endsWith("XXX")) {
-                    return ZonedDateTime.parse(text, formatter).toInstant().toEpochMilli();
-                }
-                return LocalDateTime.parse(text, formatter).atZone(ZONE).toInstant().toEpochMilli();
-            } catch (RuntimeException ignored) {
-                // 次の書式を試す。
-            }
-        }
-        return 0L;
     }
 }
