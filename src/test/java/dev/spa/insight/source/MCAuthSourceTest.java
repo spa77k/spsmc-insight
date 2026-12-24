@@ -129,7 +129,7 @@ class MCAuthSourceTest {
     }
 
     private static void assertUnlinked(RecordingSink sink, UUID uuid) {
-        assertEquals(Map.of("linked", false, "discord_user_id", "", "discord_user_name", ""), sink.values.get(uuid));
+        assertEquals(Map.of("linked", false), sink.values.get(uuid));
         assertFalse(sink.milestones.containsKey(uuid));
     }
 

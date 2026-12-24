@@ -52,7 +52,8 @@ public class MCAuthSource implements SourceAdapter {
                         recordLinked(sink, uuid, result.getString("discord_user_id"),
                                 result.getString("discord_user_name"));
                     } else {
-                        recordUnlinked(sink, uuid);
+                        // 最後に取り込んだ連携先のID・名前は、運営が消すまで残す。
+                        sink.value(uuid, "linked", false);
                     }
                 }
             }
@@ -64,12 +65,5 @@ public class MCAuthSource implements SourceAdapter {
         sink.value(uuid, "discord_user_id", discordId);
         sink.value(uuid, "discord_user_name", discordName);
         sink.milestone(uuid, Milestones.FIRST_DISCORD_LINK, sink.now(), "mcauth");
-    }
-
-    private static void recordUnlinked(Sink sink, UUID uuid) {
-        sink.value(uuid, "linked", false);
-        // 前の取り込みで保存した連携先を残さない。
-        sink.value(uuid, "discord_user_id", "");
-        sink.value(uuid, "discord_user_name", "");
     }
 }
